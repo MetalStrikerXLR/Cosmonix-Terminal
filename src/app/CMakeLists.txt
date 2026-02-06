@@ -1,7 +1,8 @@
-qt_add_executable(app-${APP_NAME}
-    main.cpp
-)
+#####################################
+## App Lib Linking and Integration ##
+#####################################
 
+qt_add_executable(app-${APP_NAME} main.cpp)
 qt_add_qml_module(app-${APP_NAME}
     URI "Cosmonix"
     VERSION 1.0
@@ -12,8 +13,6 @@ qt_add_qml_module(app-${APP_NAME}
 )
 
 target_include_directories(app-${APP_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/init)
-
-# target links are propogated from dependencies (PUBLIC)
 target_link_libraries(app-${APP_NAME} PRIVATE
     Qt6::Core
     Qt6::Quick
@@ -27,6 +26,50 @@ target_link_libraries(app-${APP_NAME} PRIVATE
     cosmonix-core cosmonix-coreplugin
     cosmonix-plugins cosmonix-pluginsplugin
 )
+
+#################################
+## Third party Lib Integration ##
+#################################
+
+include(FetchContent)
+
+# Fetch zlib first
+FetchContent_Declare(
+    zlib
+    URL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP true
+)
+set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
+FetchContent_MakeAvailable(zlib)
+
+# Set ZLIB variables for libssh to find - use the static library file directly
+set(ZLIB_INCLUDE_DIR "${zlib_SOURCE_DIR};${zlib_BINARY_DIR}" CACHE PATH "zlib include directory" FORCE)
+set(ZLIB_LIBRARY "${CMAKE_BINARY_DIR}/_deps/zlib-build/libz.a" CACHE FILEPATH "zlib library" FORCE)
+set(ZLIB_LIBRARIES "${CMAKE_BINARY_DIR}/_deps/zlib-build/libz.a" CACHE FILEPATH "zlib libraries" FORCE)
+set(ZLIB_FOUND TRUE CACHE BOOL "zlib found" FORCE)
+
+# Add libssh
+FetchContent_Declare(
+    libssh
+    DOWNLOAD_EXTRACT_TIMESTAMP true
+    URL https://www.libssh.org/files/0.11/libssh-0.11.3.tar.xz
+)
+set(WITH_SERVER OFF CACHE BOOL "Build without SSH server support" FORCE)
+set(WITH_EXAMPLES OFF CACHE BOOL "Build without examples" FORCE)
+set(WITH_GSSAPI OFF CACHE BOOL "Build without GSSAPI support" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static libssh" FORCE)
+FetchContent_MakeAvailable(libssh)
+
+# Fix libssh's link libraries - replace the zlibstatic string with the actual target
+get_target_property(SSH_LINK_LIBS ssh INTERFACE_LINK_LIBRARIES)
+list(TRANSFORM SSH_LINK_LIBS REPLACE "^zlibstatic$" "zlibstatic")
+set_target_properties(ssh PROPERTIES INTERFACE_LINK_LIBRARIES "${SSH_LINK_LIBS}")
+
+target_link_libraries(app-${APP_NAME} PRIVATE ssh zlibstatic)
+
+############################
+## Platform Configuration ##
+############################
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an
@@ -76,6 +119,7 @@ if (ANDROID)
     FetchContent_MakeAvailable(android_openssl)
     include(${android_openssl_SOURCE_DIR}/android_openssl.cmake)
     add_android_openssl_libraries(app-${APP_NAME})
+
 endif()
 
 if (APPLE)

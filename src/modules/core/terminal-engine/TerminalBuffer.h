@@ -5,6 +5,7 @@
 #include <QStringList>
 #include <QColor>
 #include <QVector>
+#include <QReadWriteLock>
 
 struct TerminalChar {
     char32_t character = ' ';
@@ -38,11 +39,13 @@ public:
     void setCursorPos(int x, int y);
     void moveCursor(int dx, int dy);
 
-    int cols() const { return m_cols; }
-    int rows() const { return m_rows; }
-    int cursorX() const { return m_cursorX; }
-    int cursorY() const { return m_cursorY; }
+    int cols() const;
+    int rows() const;
+    int cursorX() const;
+    int cursorY() const;
 
+    // Use these for safe access in the renderer
+    QReadWriteLock* lock() const { return &m_lock; }
     const QVector<TerminalLine>& lines() const { return m_lines; }
 
 signals:
@@ -56,6 +59,7 @@ private:
 
     QVector<TerminalLine> m_lines;
     TerminalChar m_currentAttr;
+    mutable QReadWriteLock m_lock;
 };
 
 #endif // TERMINAL_BUFFER_H

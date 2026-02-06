@@ -13,7 +13,7 @@ qt_add_qml_module(cosmonix-plugins
         ${PLUGIN_SOURCES}
 )
 
-target_link_libraries(cosmonix-plugins PUBLIC Qt6::Core cosmonix-core)
+target_link_libraries(cosmonix-plugins PUBLIC Qt6::Core Qt6::Concurrent cosmonix-core ssh)
 target_include_directories(cosmonix-plugins INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(cosmonix-plugins PRIVATE 
     ${CMAKE_CURRENT_SOURCE_DIR}/ssh-client

@@ -5,7 +5,7 @@
 #include <QSGNode>
 #include <QQmlEngine>
 
-#include <TerminalBuffer.h>
+#include <terminal-engine/TerminalBuffer.h>
 
 class TerminalRenderer : public QQuickItem
 {

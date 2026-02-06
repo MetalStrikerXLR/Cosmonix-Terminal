@@ -1,14 +1,21 @@
 #include "SSHSession.h"
 #include <QUuid>
 #include <QDebug>
+#include <QThread>
 
 SSHSession::SSHSession(const QVariantMap &config, QObject *parent)
     : ISession(parent)
     , m_config(config)
     , m_state(State::Disconnected)
+    , m_ssh(nullptr)
+    , m_channel(nullptr)
+    , m_stopFlag(false)
 {
     m_uuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_name = config.value("name", QVariant("SSH Session")).toString();
+    
+    m_buffer = new TerminalBuffer(80, 24, this);
+    m_parser = new AnsiParser(m_buffer, this);
 }
 
 SSHSession::~SSHSession()
@@ -23,17 +30,25 @@ void SSHSession::connectSession()
     m_state = State::Connecting;
     emit stateChanged(m_state);
 
-    // TODO: Implement libssh connection logic here
-    qDebug() << "Connecting to SSH:" << m_config.value("host").toString();
-    
-    // Placeholder success
-    m_state = State::Connected;
-    emit stateChanged(m_state);
+    m_stopFlag = false;
+    m_connectFuture = QtConcurrent::run(&SSHSession::runConnect, this);
 }
 
 void SSHSession::disconnectSession()
 {
-    if (m_state == State::Disconnected) return;
+    m_stopFlag = true;
+    
+    if (m_channel) {
+        ssh_channel_close(m_channel);
+        ssh_channel_free(m_channel);
+        m_channel = nullptr;
+    }
+
+    if (m_ssh) {
+        ssh_disconnect(m_ssh);
+        ssh_free(m_ssh);
+        m_ssh = nullptr;
+    }
 
     m_state = State::Disconnected;
     emit stateChanged(m_state);
@@ -41,8 +56,114 @@ void SSHSession::disconnectSession()
 
 void SSHSession::writeData(const QByteArray &data)
 {
-    if (m_state != State::Connected) return;
+    if (m_state != State::Connected || !m_channel) return;
 
-    // TODO: Send data through libssh channel
-    qDebug() << "SSH Write:" << data;
+    ssh_channel_write(m_channel, data.data(), data.size());
+}
+
+void SSHSession::runConnect()
+{
+    m_ssh = ssh_new();
+    if (!m_ssh) {
+        emit errorOccurred("Failed to create SSH session object");
+        m_state = State::Error;
+        emit stateChanged(m_state);
+        return;
+    }
+
+    QString host = m_config.value("host").toString();
+    int port = m_config.value("port", 22).toInt();
+    QString user = m_config.value("user", "root").toString();
+    QString pass = m_config.value("password").toString();
+
+    ssh_options_set(m_ssh, SSH_OPTIONS_HOST, host.toUtf8().constData());
+    ssh_options_set(m_ssh, SSH_OPTIONS_PORT, &port);
+    ssh_options_set(m_ssh, SSH_OPTIONS_USER, user.toUtf8().constData());
+
+    int rc = ssh_connect(m_ssh);
+    if (rc != SSH_OK) {
+        emit errorOccurred("Connection failed: " + QString::fromUtf8(ssh_get_error(m_ssh)));
+        m_state = State::Error;
+        emit stateChanged(m_state);
+        return;
+    }
+
+    handleHostKey();
+
+    rc = ssh_userauth_password(m_ssh, nullptr, pass.toUtf8().constData());
+    if (rc != SSH_AUTH_SUCCESS) {
+        emit errorOccurred("Authentication failed");
+        m_state = State::Error;
+        emit stateChanged(m_state);
+        return;
+    }
+
+    m_channel = ssh_channel_new(m_ssh);
+    if (!m_channel) {
+        emit errorOccurred("Failed to create SSH channel");
+        m_state = State::Error;
+        emit stateChanged(m_state);
+        return;
+    }
+
+    rc = ssh_channel_open_session(m_channel);
+    if (rc != SSH_OK) {
+        emit errorOccurred("Failed to open SSH session");
+        m_state = State::Error;
+        emit stateChanged(m_state);
+        return;
+    }
+
+    ssh_channel_request_pty(m_channel);
+    ssh_channel_request_shell(m_channel);
+
+    m_state = State::Connected;
+    emit stateChanged(m_state);
+
+    m_readFuture = QtConcurrent::run(&SSHSession::runReadLoop, this);
+}
+
+void SSHSession::runReadLoop()
+{
+    char buffer[4096];
+    while (!m_stopFlag.load()) {
+        int nbytes = ssh_channel_read(m_channel, buffer, sizeof(buffer), 0);
+        if (nbytes > 0) {
+            QByteArray data(buffer, nbytes);
+            // Parsing and buffer updates are internal to AnsiParser/TerminalBuffer
+            // which now handle their own thread safety via mutexes
+            m_parser->processData(data);
+        } else if (nbytes == SSH_ERROR) {
+            if (!m_stopFlag.load()) {
+                emit errorOccurred("SSH read error: " + QString::fromUtf8(ssh_get_error(m_ssh)));
+            }
+            break;
+        } else if (ssh_channel_is_eof(m_channel)) {
+            break;
+        }
+    }
+}
+
+void SSHSession::handleHostKey()
+{
+    int rc = ssh_session_is_known_server(m_ssh);
+    switch (rc) {
+        case SSH_KNOWN_HOSTS_OK:
+            break;
+        case SSH_KNOWN_HOSTS_CHANGED:
+            emit errorOccurred("Host key has changed! Security risk.");
+            break;
+        case SSH_KNOWN_HOSTS_OTHER:
+            emit errorOccurred("Host key type mismatch.");
+            break;
+        case SSH_KNOWN_HOSTS_NOT_FOUND:
+        case SSH_KNOWN_HOSTS_UNKNOWN:
+            ssh_session_update_known_hosts(m_ssh);
+            // Log informative toast
+            emit errorOccurred("Trusting host on first use...");
+            break;
+        case SSH_KNOWN_HOSTS_ERROR:
+            emit errorOccurred("Error checking host key");
+            break;
+    }
 }

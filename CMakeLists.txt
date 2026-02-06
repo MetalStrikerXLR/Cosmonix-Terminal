@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(ORG_NAME "Stackware")
-set(APP_NAME "CosmonicTerminal")
-set(APP_BUNDLE_IDENTIFIER "com.stackware.cosmonic")
+set(APP_NAME "CosmonixTerminal")
+set(APP_BUNDLE_IDENTIFIER "com.stackware.cosmonix")
 set(PROJECT_VERSION 0.1)
 
 project(${APP_NAME} VERSION ${PROJECT_VERSION} LANGUAGES CXX)

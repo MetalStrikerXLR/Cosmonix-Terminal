@@ -1,10 +1,16 @@
 #ifndef SSH_SESSION_H
 #define SSH_SESSION_H
 
-#include <QThread>
 #include <QVariantMap>
+#include <QFuture>
+#include <QtConcurrent>
+#include <atomic>
 
 #include <protocol-interface/ISession.h>
+#include <terminal-engine/AnsiParser.h>
+#include <terminal-engine/TerminalBuffer.h>
+
+#include <libssh/libssh.h>
 
 class SSHSession : public ISession
 {
@@ -22,11 +28,31 @@ public:
     void disconnectSession() override;
     void writeData(const QByteArray &data) override;
 
+    // External objects
+    TerminalBuffer* buffer() const { return m_buffer; }
+
 private:
+    void runConnect();
+    void runReadLoop();
+    void handleHostKey();
+
     QString m_uuid;
     QString m_name;
     State m_state;
     QVariantMap m_config;
+
+    // libssh handles
+    ssh_session m_ssh;
+    ssh_channel m_channel;
+
+    // Threading
+    std::atomic<bool> m_stopFlag;
+    QFuture<void> m_connectFuture;
+    QFuture<void> m_readFuture;
+
+    // Engine
+    TerminalBuffer *m_buffer;
+    AnsiParser *m_parser;
 };
 
 #endif // SSH_SESSION_H

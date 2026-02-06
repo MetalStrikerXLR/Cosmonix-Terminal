@@ -1,5 +1,6 @@
 #include "TerminalRenderer.h"
 #include <QSGSimpleRectNode>
+#include <QReadLocker>
 
 TerminalRenderer::TerminalRenderer(QQuickItem *parent)
     : QQuickItem(parent)
@@ -26,14 +27,16 @@ QSGNode* TerminalRenderer::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData
 {
     if (!m_buffer) return oldNode;
 
+    // Critical Section: Lock buffer for reading during paint node update
+    QReadLocker locker(m_buffer->lock());
+
     QSGNode *node = oldNode;
     if (!node) {
         node = new QSGNode;
     }
 
-    // For now, this is a very simplified rendering. 
-    // In a premium app, we would use a Glyph Cache and QSGGeometry.
-    // For MVP, lets just clear the background.
+    // Placeholder for actual character rendering logic
+    // We would iterate through m_buffer->lines() here
 
     return node;
 }

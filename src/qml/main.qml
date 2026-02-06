@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Controls
 
 import Cosmonix.Components
+import Cosmonix.Modules.Core
 
 ApplicationWindow {
     id: rootWindow
@@ -19,10 +20,22 @@ ApplicationWindow {
         //--- Singleton QML Components ---//
         ////////////////////////////////////
 
-        Permissions.initialize()
-        Resp.initialize(rootWindow)
-        Toaster.initialize(rootWindow)
-        NavigationManager.initialize(mainStackView)
+        Permissions.initialize();
+        Resp.initialize(rootWindow);
+        Toaster.initialize(rootWindow);
+        NavigationManager.initialize(mainStackView);
+    }
+
+    Connections {
+        target: SessionManager
+
+        function onNotifyError(message) {
+            Toaster.show(message);
+        }
+
+        function onNotifyInfo(message) {
+            Toaster.show(message);
+        }
     }
 
     /////////////////////////////////

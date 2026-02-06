@@ -3,7 +3,7 @@
 
 #include <QObject>
 #include <QByteArray>
-#include <TerminalBuffer.h>
+#include <terminal-engine/TerminalBuffer.h>
 
 class AnsiParser : public QObject
 {

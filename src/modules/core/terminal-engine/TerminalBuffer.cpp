@@ -1,4 +1,6 @@
 #include "TerminalBuffer.h"
+#include <QReadLocker>
+#include <QWriteLocker>
 
 TerminalBuffer::TerminalBuffer(int cols, int rows, QObject *parent)
     : QObject(parent)
@@ -12,8 +14,9 @@ TerminalBuffer::TerminalBuffer(int cols, int rows, QObject *parent)
 
 void TerminalBuffer::insertChar(char32_t c)
 {
+    QWriteLocker locker(&m_lock);
     if (m_cursorY >= m_lines.size()) {
-        newLine();
+        m_lines.append(TerminalLine());
     }
 
     auto &line = m_lines[m_cursorY];
@@ -27,13 +30,16 @@ void TerminalBuffer::insertChar(char32_t c)
 
     m_cursorX++;
     if (m_cursorX >= m_cols) {
+        locker.unlock(); // Unlock before calling newLine which will lock again
         newLine();
+    } else {
+        emit bufferChanged();
     }
-    emit bufferChanged();
 }
 
 void TerminalBuffer::newLine()
 {
+    QWriteLocker locker(&m_lock);
     m_cursorX = 0;
     m_cursorY++;
     if (m_cursorY >= m_rows) {
@@ -50,12 +56,14 @@ void TerminalBuffer::newLine()
 
 void TerminalBuffer::backspace()
 {
+    QWriteLocker locker(&m_lock);
     m_cursorX = qMax(0, m_cursorX - 1);
     emit bufferChanged();
 }
 
 void TerminalBuffer::clear()
 {
+    QWriteLocker locker(&m_lock);
     m_lines.clear();
     for (int i = 0; i < m_rows; ++i) {
         m_lines.append(TerminalLine());
@@ -67,6 +75,7 @@ void TerminalBuffer::clear()
 
 void TerminalBuffer::setCursorPos(int x, int y)
 {
+    QWriteLocker locker(&m_lock);
     m_cursorX = qBound(0, x, m_cols - 1);
     m_cursorY = qBound(0, y, m_rows - 1);
     emit bufferChanged();
@@ -76,3 +85,8 @@ void TerminalBuffer::moveCursor(int dx, int dy)
 {
     setCursorPos(m_cursorX + dx, m_cursorY + dy);
 }
+
+int TerminalBuffer::cols() const { QReadLocker locker(&m_lock); return m_cols; }
+int TerminalBuffer::rows() const { QReadLocker locker(&m_lock); return m_rows; }
+int TerminalBuffer::cursorX() const { QReadLocker locker(&m_lock); return m_cursorX; }
+int TerminalBuffer::cursorY() const { QReadLocker locker(&m_lock); return m_cursorY; }

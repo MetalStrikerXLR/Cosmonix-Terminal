@@ -38,6 +38,9 @@ void SessionManager::createSession(const QString &protocolId, const QVariantMap 
 
     m_sessionList.append(session);
     setActiveSession(session);
+
+    connect(session, &ISession::errorOccurred, this, &SessionManager::notifyError);
+
     emit sessionsChanged();
     emit sessionCreated(session);
 }

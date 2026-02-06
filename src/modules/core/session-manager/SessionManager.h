@@ -36,6 +36,8 @@ signals:
     void sessionsChanged();
     void activeSessionChanged();
     void sessionCreated(ISession* session);
+    void notifyError(const QString &message);
+    void notifyInfo(const QString &message);
 
 private:
     QList<ISession*> m_sessionList;

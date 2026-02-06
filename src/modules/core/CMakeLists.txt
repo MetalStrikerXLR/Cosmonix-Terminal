@@ -17,7 +17,7 @@ qt_add_qml_module(cosmonix-core
         ${CORE_SOURCES}
 )
 
-target_link_libraries(cosmonix-core PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+target_link_libraries(cosmonix-core PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Concurrent)
 target_include_directories(cosmonix-core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(cosmonix-core PRIVATE 
     ${CMAKE_CURRENT_SOURCE_DIR}/protocol-interface
