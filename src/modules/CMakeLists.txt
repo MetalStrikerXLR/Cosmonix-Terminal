@@ -1,1 +1,2 @@
-# add_subdirectory(${CMAKE_SOURCE_DIR}/src/modules/bluetooth-manager)
+add_subdirectory(${CMAKE_SOURCE_DIR}/src/modules/core)
+add_subdirectory(${CMAKE_SOURCE_DIR}/src/modules/plugins)

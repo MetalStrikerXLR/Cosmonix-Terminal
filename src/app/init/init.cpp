@@ -2,6 +2,8 @@
 #include <QScreen>
 #include <QPermissions>
 
+#include <plugin-manager/PluginManager.h>
+
 init::init(QGuiApplication *app, QQmlApplicationEngine *engine, QObject *parent)
     : QObject(parent)
     , m_app(app)
@@ -9,6 +11,9 @@ init::init(QGuiApplication *app, QQmlApplicationEngine *engine, QObject *parent)
 {
     m_appPath = QCoreApplication::applicationDirPath();
     m_engine->rootContext()->setContextProperty("appPath", m_appPath);
+
+    // Initialize core components
+    PluginManager::instance()->loadPlugins();
 }
 
 init::~init()

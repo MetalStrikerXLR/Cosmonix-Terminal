@@ -10,12 +10,14 @@ set(SINGLETON_QML_MODULES
     components/core/ResponsiveHandler/ResponsiveHandler.qml
     components/core/Toaster/ToastManager.qml
     components/core/NavigationManager/NavigationManager.qml
+    components/core/ThemeProvider/ThemeProvider.qml
 )
 set_source_files_properties(${SINGLETON_QML_MODULES} PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 # Set TypeNames for singletons
 set_source_files_properties(components/core/ResponsiveHandler/ResponsiveHandler.qml PROPERTIES QT_QML_SOURCE_TYPENAME Resp)
 set_source_files_properties(components/core/Toaster/ToastManager.qml PROPERTIES QT_QML_SOURCE_TYPENAME Toaster)
+set_source_files_properties(components/core/ThemeProvider/ThemeProvider.qml PROPERTIES QT_QML_SOURCE_TYPENAME Theme)
 
 qt_add_library(qml-frontend STATIC)
 qt_add_qml_module(qml-frontend

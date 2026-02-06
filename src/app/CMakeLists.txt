@@ -24,6 +24,8 @@ target_link_libraries(app-${APP_NAME} PRIVATE
     # Custom libraries and modules
     assets assetsplugin
     qml-frontend qml-frontendplugin
+    cosmonix-core cosmonix-coreplugin
+    cosmonix-plugins cosmonix-pluginsplugin
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
