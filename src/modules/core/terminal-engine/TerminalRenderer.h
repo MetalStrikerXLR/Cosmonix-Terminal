@@ -23,7 +23,11 @@ class TerminalRenderer : public QQuickPaintedItem
     Q_PROPERTY(int scrollOffset READ scrollOffset WRITE setScrollOffset NOTIFY scrollOffsetChanged FINAL)
     Q_PROPERTY(int rows READ rows NOTIFY rowsChanged FINAL)
     Q_PROPERTY(QString hoveredUrl READ hoveredUrl NOTIFY hoveredUrlChanged FINAL)
-    Q_PROPERTY(bool hasSelection READ hasSelection NOTIFY selectionChanged FINAL)
+    Q_PROPERTY(bool hasSelection READ hasSelection NOTIFY selectionChanged)
+    Q_PROPERTY(QString selectedText READ getSelectedText NOTIFY selectionChanged)
+    Q_PROPERTY(bool searchVisible READ searchVisible WRITE setSearchVisible NOTIFY searchVisibleChanged)
+    Q_PROPERTY(int searchMatchesCount READ searchMatchesCount NOTIFY searchMatchesChanged FINAL)
+    Q_PROPERTY(int currentMatchIndex READ currentMatchIndex NOTIFY currentMatchChanged FINAL)
 
 public:
     explicit TerminalRenderer(QQuickItem *parent = nullptr);
@@ -43,11 +47,18 @@ public:
 
     QString hoveredUrl() const { return m_hoveredUrl; }
     bool hasSelection() const;
+    bool searchVisible() const { return m_searchVisible; }
+    void setSearchVisible(bool visible);
+    int searchMatchesCount() const { return m_searchMatches.size(); }
+    int currentMatchIndex() const { return m_currentMatchIndex; }
 
     Q_INVOKABLE void copy();
     Q_INVOKABLE void paste();
     Q_INVOKABLE void selectAll();
     Q_INVOKABLE void clearTerminal();
+    Q_INVOKABLE void find(const QString &text, bool backward = false);
+    Q_INVOKABLE void findNext();
+    Q_INVOKABLE void findPrevious();
 
 signals:
     void bufferChanged();
@@ -59,6 +70,9 @@ signals:
     void hoveredUrlChanged();
     void selectionChanged();
     void contextMenuRequested(qreal x, qreal y);
+    void searchVisibleChanged();
+    void searchMatchesChanged();
+    void currentMatchChanged();
 
 protected:
     void paint(QPainter *painter) override;
@@ -89,6 +103,7 @@ private:
     CellPos cellAt(const QPointF &pos) const;
     QString getSelectedText() const;
     void updateUrlAt(const QPointF &pos);
+    void sendMouseEvent(QMouseEvent *event, int type); // 0: press, 1: release, 2: move
 
     TerminalBuffer *m_buffer = nullptr;
     bool m_active = false;
@@ -122,6 +137,16 @@ private:
     QTimer *m_blinkTimer;
     QTimer *m_updateTimer;
     bool m_cursorVisible = true;
+
+    // Search state
+    struct SearchMatch {
+        CellPos start;
+        CellPos end;
+    };
+    QVector<SearchMatch> m_searchMatches;
+    int m_currentMatchIndex = -1;
+    bool m_searchVisible = false;
+    QString m_searchText;
 };
 
 #endif // TERMINAL_RENDERER_H

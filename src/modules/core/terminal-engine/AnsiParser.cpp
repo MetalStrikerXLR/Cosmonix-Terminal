@@ -157,5 +157,31 @@ void AnsiParser::handleCSI(const QByteArray &params)
     case 'J': m_buffer->eraseDisplay(getParam(0, 0)); break;    // ED - Erase in Display
     case 'K': m_buffer->eraseLine(getParam(0, 0)); break;       // EL - Erase in Line
     case 'P': m_buffer->deleteChars(getParam(0, 1)); break;     // DCH - Delete Character
+    case '@': m_buffer->insertChars(getParam(0, 1)); break;     // ICH - Insert Character
+    case 'h': // SM (Set Mode)
+    case 'l': { // RM (Reset Mode)
+        bool set = (command == 'h');
+        bool privateMode = data.startsWith('?');
+        QByteArray modesData = privateMode ? data.mid(1) : data;
+        QList<QByteArray> modes = modesData.split(';');
+
+        for (const auto &m : modes) {
+            int mode = m.toInt();
+            if (privateMode) {
+                switch (mode) {
+                case 1000: m_buffer->setMouseTracking(set); break;
+                case 1002: m_buffer->setMouseButtonTracking(set); break;
+                case 1003: m_buffer->setMouseAnyTracking(set); break;
+                case 1006: m_buffer->setMouseSgrMode(set); break;
+                case 2004: m_buffer->setBracketedPasteMode(set); break;
+                }
+            } else {
+                switch (mode) {
+                case 4: m_buffer->setInsertMode(set); break;
+                }
+            }
+        }
+        break;
+    }
     }
 }

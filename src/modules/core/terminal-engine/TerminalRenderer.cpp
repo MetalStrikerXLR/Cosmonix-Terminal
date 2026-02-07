@@ -83,6 +83,105 @@ void TerminalRenderer::setActive(bool active)
     }
 }
 
+void TerminalRenderer::setSearchVisible(bool visible)
+{
+    if (m_searchVisible != visible) {
+        m_searchVisible = visible;
+        if (!m_searchVisible) {
+            m_searchMatches.clear();
+            m_currentMatchIndex = -1;
+            m_searchText.clear();
+        }
+        emit searchVisibleChanged();
+        emit searchMatchesChanged();
+        emit currentMatchChanged();
+        update();
+    }
+}
+
+void TerminalRenderer::find(const QString &text, bool backward)
+{
+    if (!m_buffer) return;
+    m_searchMatches.clear();
+    m_currentMatchIndex = -1;
+    m_searchText = text;
+
+    if (text.isEmpty()) {
+        update();
+        return;
+    }
+
+    QReadLocker locker(m_buffer->lock());
+    const auto &history = m_buffer->historyLines();
+    const auto &visible = m_buffer->visibleLines();
+    int totalRows = history.size() + visible.size();
+
+    for (int r = 0; r < totalRows; ++r) {
+        const TerminalLine *linePtr = (r < history.size()) ? &history[r] : &visible[r - history.size()];
+        QString lineText;
+        for (const auto &tc : linePtr->chars) {
+            if (tc.character == 0) lineText.append(' ');
+            else lineText.append(QString::fromUcs4(&tc.character, 1));
+        }
+
+        int pos = lineText.indexOf(text, 0, Qt::CaseInsensitive);
+        while (pos != -1) {
+            m_searchMatches.append(SearchMatch{CellPos{pos, r}, CellPos{pos + (int)text.length(), r}});
+            pos = lineText.indexOf(text, pos + 1, Qt::CaseInsensitive);
+        }
+    }
+
+    if (!m_searchMatches.isEmpty()) {
+        if (backward) m_currentMatchIndex = m_searchMatches.size() - 1;
+        else m_currentMatchIndex = 0;
+
+        // Scroll to match
+        int matchRow = m_searchMatches[m_currentMatchIndex].start.row;
+        int histSize = history.size();
+        int curRows = rows();
+        
+        // If match is not in current view, scroll to it
+        if (matchRow < histSize - m_scrollOffset || matchRow >= histSize - m_scrollOffset + curRows) {
+            setScrollOffset(qBound(0, histSize - matchRow + curRows / 2, histSize));
+        }
+    }
+    emit searchMatchesChanged();
+    emit currentMatchChanged();
+    update();
+}
+
+void TerminalRenderer::findNext()
+{
+    if (m_searchMatches.isEmpty()) return;
+    m_currentMatchIndex = (m_currentMatchIndex + 1) % m_searchMatches.size();
+    
+    int matchRow = m_searchMatches[m_currentMatchIndex].start.row;
+    int histSize = scrollback(); // Uses the function that locks buffer
+    int curRows = rows();
+    
+    if (matchRow < histSize - m_scrollOffset || matchRow >= histSize - m_scrollOffset + curRows) {
+        setScrollOffset(qBound(0, histSize - matchRow + curRows / 2, histSize));
+    }
+    emit currentMatchChanged();
+    update();
+}
+
+void TerminalRenderer::findPrevious()
+{
+    if (m_searchMatches.isEmpty()) return;
+    m_currentMatchIndex = (m_currentMatchIndex - 1 + m_searchMatches.size()) % m_searchMatches.size();
+    
+    int matchRow = m_searchMatches[m_currentMatchIndex].start.row;
+    int histSize = scrollback();
+    int curRows = rows();
+    
+    if (matchRow < histSize - m_scrollOffset || matchRow >= histSize - m_scrollOffset + curRows) {
+        setScrollOffset(qBound(0, histSize - matchRow + curRows / 2, histSize));
+    }
+    emit currentMatchChanged();
+    update();
+}
+
 int TerminalRenderer::scrollback() const
 {
     if (!m_buffer) return 0;
@@ -104,10 +203,28 @@ void TerminalRenderer::setScrollOffset(int offset)
 
 void TerminalRenderer::wheelEvent(QWheelEvent *event)
 {
+    if (event->modifiers() & Qt::ControlModifier) {
+        int delta = event->angleDelta().y();
+        qreal currentSize = m_font.pointSizeF();
+        if (delta > 0) currentSize += 1.0;
+        else if (delta < 0) currentSize -= 1.0;
+        
+        currentSize = qBound(6.0, currentSize, 72.0);
+        if (qAbs(m_font.pointSizeF() - currentSize) > 0.1) {
+            m_font.setPointSizeF(currentSize);
+            updateGridSize();
+            // Ensure scroll offset is still valid after grid size change
+            setScrollOffset(m_scrollOffset); 
+            update();
+        }
+        event->accept();
+        return;
+    }
+
     int delta = event->angleDelta().y();
-    // Scroll 3 lines per notch
-    int lines = delta / 40; 
-    setScrollOffset(m_scrollOffset + lines);
+    if (delta != 0) {
+        setScrollOffset(m_scrollOffset + (delta > 0 ? 3 : -3));
+    }
     event->accept();
 }
 
@@ -138,7 +255,11 @@ void TerminalRenderer::paste()
 {
     QString text = QGuiApplication::clipboard()->text(QClipboard::Clipboard);
     if (!text.isEmpty()) {
-        emit sendData(text.toUtf8());
+        QByteArray data = text.toUtf8();
+        if (m_buffer && m_buffer->bracketedPasteMode()) {
+            data = "\x1B[200~" + data + "\x1B[201~";
+        }
+        emit sendData(data);
     }
 }
 
@@ -163,6 +284,7 @@ void TerminalRenderer::clearTerminal()
 void TerminalRenderer::mousePressEvent(QMouseEvent *event)
 {
     setFocus(true);
+    if (!m_buffer) return;
     
     if (event->button() == Qt::LeftButton) {
         if (m_clickTimer.isValid() && m_clickTimer.elapsed() < 500) {
@@ -171,6 +293,11 @@ void TerminalRenderer::mousePressEvent(QMouseEvent *event)
             m_clickCount = 1;
         }
         m_clickTimer.start();
+
+        if (m_buffer && (m_buffer->mouseTracking() || m_buffer->mouseButtonTracking() || m_buffer->mouseAnyTracking()) && !(event->modifiers() & Qt::ShiftModifier)) {
+            sendMouseEvent(event, 0); // 0: press
+            return;
+        }
 
         CellPos pos = cellAt(event->position());
         if (m_clickCount == 1) {
@@ -221,6 +348,11 @@ void TerminalRenderer::mousePressEvent(QMouseEvent *event)
 
 void TerminalRenderer::mouseMoveEvent(QMouseEvent *event)
 {
+    if (!m_buffer) return;
+    if (m_buffer && (m_buffer->mouseTracking() || m_buffer->mouseButtonTracking() || m_buffer->mouseAnyTracking()) && !(event->modifiers() & Qt::ShiftModifier)) {
+        sendMouseEvent(event, 2); // 2: move
+    }
+
     if (m_selecting) {
         CellPos pos = cellAt(event->position());
         if (pos.isValid() && pos != m_selectionEnd) {
@@ -229,12 +361,18 @@ void TerminalRenderer::mouseMoveEvent(QMouseEvent *event)
             update();
         }
     }
+    updateUrlAt(event->position());
     event->accept();
 }
 
 void TerminalRenderer::mouseReleaseEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton) {
+    if (!m_buffer) return;
+    if (m_buffer && (m_buffer->mouseTracking() || m_buffer->mouseButtonTracking() || m_buffer->mouseAnyTracking()) && !(event->modifiers() & Qt::ShiftModifier)) {
+            sendMouseEvent(event, 1); // 1: release
+            return;
+        }
+
         m_selecting = false;
         if (hasSelection()) {
             // Auto-copy on selection release (common in terminals)
@@ -242,10 +380,10 @@ void TerminalRenderer::mouseReleaseEvent(QMouseEvent *event)
             if (!text.isEmpty() && QGuiApplication::clipboard()->supportsSelection()) {
                 QGuiApplication::clipboard()->setText(text, QClipboard::Selection);
             }
-        } else if (!m_hoveredUrl.isEmpty()) {
+        } else if (!m_hoveredUrl.isEmpty() && event->button() == Qt::LeftButton) {
             QDesktopServices::openUrl(QUrl(m_hoveredUrl));
         }
-    }
+    
     event->accept();
 }
 
@@ -370,16 +508,32 @@ void TerminalRenderer::paint(QPainter *painter)
                 // Check for URL underline
                 bool underlined = lineHasHoveredUrl && m_hoveredUrlRange.contains(absoluteRow, x);
 
+                // Check for search match
+                int matchType = 0; // 0: none, 1: other, 2: current
+                if (m_searchVisible && !m_searchMatches.isEmpty()) {
+                    for (int i = 0; i < m_searchMatches.size(); ++i) {
+                        const auto &m = m_searchMatches[i];
+                        if (absoluteRow == m.start.row && x >= m.start.col && x < m.end.col) {
+                            matchType = (i == m_currentMatchIndex) ? 2 : 1;
+                            break;
+                        }
+                    }
+                }
+
                 // Background
                 if (selected) {
                     painter->fillRect(cellRect, QColor("#3D5AFE")); // Selection color
+                } else if (matchType == 2) {
+                    painter->fillRect(cellRect, QColor("#FF9800")); // Current match (Orange)
+                } else if (matchType == 1) {
+                    painter->fillRect(cellRect, QColor("#FFD600")); // Other matches (Yellow)
                 } else if (tChar.background != Qt::transparent) {
                     painter->fillRect(cellRect, tChar.background);
                 }
 
                 // Text
                 if (tChar.character != ' ' && tChar.character != 0) {
-                    painter->setPen(selected ? Qt::white : tChar.foreground);
+                    painter->setPen(selected || matchType > 0 ? Qt::white : tChar.foreground);
                     painter->drawText(cellRect, Qt::AlignCenter, QString::fromUcs4(&tChar.character, 1));
                 }
 
@@ -517,4 +671,40 @@ void TerminalRenderer::updateUrlAt(const QPointF &pos)
         emit hoveredUrlChanged();
         update();
     }
+}
+
+void TerminalRenderer::sendMouseEvent(QMouseEvent *event, int type)
+{
+    if (!m_buffer) return;
+    
+    int screenCol = qFloor(event->position().x() / m_charWidth) + 1;
+    int screenRow = qFloor(event->position().y() / m_charHeight) + 1;
+    
+    // Bounds check
+    screenCol = qBound(1, screenCol, qMax(1, m_buffer->colsUnsafe()));
+    screenRow = qBound(1, screenRow, qMax(1, m_buffer->rowsUnsafe()));
+
+    int button = 0;
+    if (event->button() == Qt::RightButton) button = 2;
+    else if (event->button() == Qt::MiddleButton) button = 1;
+
+    if (type == 2) button += 32; // Motion flag
+    
+    // Modifiers
+    if (event->modifiers() & Qt::ShiftModifier) button += 4;
+    if (event->modifiers() & Qt::AltModifier) button += 8;
+    if (event->modifiers() & Qt::ControlModifier) button += 16;
+
+    QByteArray data;
+    if (m_buffer->mouseSgrMode()) {
+        char suffix = (type == 1) ? 'm' : 'M';
+        data = QString("\x1B[<%1;%2;%3%4").arg(button).arg(screenCol).arg(screenRow).arg(suffix).toUtf8();
+    } else {
+        if (type == 1) button = 3; // Release
+        data.append("\x1B[M");
+        data.append((char)(qBound(0, button + 32, 255)));
+        data.append((char)(qBound(0, screenCol + 32, 255)));
+        data.append((char)(qBound(0, screenRow + 32, 255)));
+    }
+    emit sendData(data);
 }

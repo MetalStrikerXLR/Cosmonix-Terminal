@@ -18,6 +18,21 @@ Rectangle {
         id: connectionDialog
     }
 
+    Shortcut {
+        sequence: "Ctrl+F"
+        onActivated: {
+            if (SessionManager.activeSession) {
+                terminal.searchVisible = !terminal.searchVisible;
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: terminal.searchVisible
+        onActivated: terminal.searchVisible = false
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0
@@ -224,6 +239,12 @@ Rectangle {
                             terminalContextMenu.popup(terminal, x, y);
                         }
 
+                        onSearchVisibleChanged: {
+                            if (searchVisible && terminal.hasSelection) {
+                                searchField.text = terminal.selectedText;
+                            }
+                        }
+
                         // Focus border
                         Rectangle {
                             anchors.fill: parent
@@ -231,6 +252,82 @@ Rectangle {
                             border.color: terminal.activeFocus ? Theme.colorPrimary.light : "transparent"
                             border.width: 1
                             opacity: 0.3
+                        }
+
+                        // Search Bar UI
+                        Rectangle {
+                            id: searchBar
+                            visible: terminal.searchVisible
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.rightMargin: scrollBar.width + 20
+                            anchors.topMargin: 10
+                            width: 320
+                            height: 40
+                            color: Theme.colorSurface.light
+                            radius: 4
+                            border.color: Theme.colorSurface.border
+                            border.width: 1
+                            z: 100
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 4
+
+                                TextField {
+                                    id: searchField
+                                    Layout.fillWidth: true
+                                    placeholderText: "Find in terminal..."
+                                    color: "white"
+                                    font.pixelSize: 13
+                                    background: null
+                                    focus: terminal.searchVisible
+
+                                    onTextChanged: terminal.find(text)
+                                    onAccepted: terminal.findNext()
+
+                                    Keys.onPressed: event => {
+                                        if (event.key === Qt.Key_Escape)
+                                            terminal.searchVisible = false;
+                                    }
+                                }
+
+                                Text {
+                                    visible: terminal.searchMatchesCount > 0
+                                    text: (terminal.currentMatchIndex + 1) + "/" + terminal.searchMatchesCount
+                                    color: "#888"
+                                    font.pixelSize: 11
+                                }
+
+                                Row {
+                                    spacing: 2
+                                    ToolButton {
+                                        text: "↑"
+                                        font.bold: true
+                                        onClicked: terminal.findPrevious()
+                                        Material.background: "transparent"
+                                        width: 24
+                                        height: 24
+                                    }
+                                    ToolButton {
+                                        text: "↓"
+                                        font.bold: true
+                                        onClicked: terminal.findNext()
+                                        Material.background: "transparent"
+                                        width: 24
+                                        height: 24
+                                    }
+                                    ToolButton {
+                                        text: "✕"
+                                        onClicked: terminal.searchVisible = false
+                                        Material.background: "transparent"
+                                        width: 24
+                                        height: 24
+                                    }
+                                }
+                            }
                         }
 
                         CScrollBar {
@@ -275,6 +372,13 @@ Rectangle {
                             MenuItem {
                                 text: "Clear Terminal"
                                 onClicked: terminal.clearTerminal()
+                            }
+
+                            MenuSeparator {}
+
+                            MenuItem {
+                                text: "Find"
+                                onClicked: terminal.searchVisible = true
                             }
 
                             MenuSeparator {

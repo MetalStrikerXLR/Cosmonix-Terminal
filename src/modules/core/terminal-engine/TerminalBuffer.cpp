@@ -26,16 +26,29 @@ void TerminalBuffer::insertChar(char32_t c)
     }
 
     auto &line = m_visibleLines[m_cursorY];
-    if (m_cursorX >= line.chars.size()) {
-        line.chars.resize(m_cursorX + 1);
-    }
-
+    
     TerminalChar tChar = m_currentAttr;
     tChar.character = c;
-    line.chars[m_cursorX] = tChar;
+
+    if (m_insertMode) {
+        // Shift characters to the right starting from cursor position
+        if (m_cursorX < m_cols) {
+            line.chars.insert(m_cursorX, tChar);
+            if (line.chars.size() > m_cols) {
+                line.chars.removeLast();
+            }
+        }
+    } else {
+        // Replacement Mode (Standard)
+        if (m_cursorX >= line.chars.size()) {
+            line.chars.resize(m_cursorX + 1);
+        }
+        line.chars[m_cursorX] = tChar;
+    }
 
     m_cursorX++;
     if (m_cursorX >= m_cols) {
+        line.wrapped = true;
         locker.unlock();
         newLine();
     } else {
@@ -172,16 +185,81 @@ void TerminalBuffer::resize(int cols, int rows)
 
     if (safeCols == m_cols && safeRows == m_rows) return;
 
+    // Linearize all characters from all lines (history + visible)
+    // We only rejoin lines that were marked as 'wrapped'
+    QVector<TerminalLine> allLines;
+    allLines.reserve(m_historyLines.size() + m_visibleLines.size());
+    allLines << m_historyLines << m_visibleLines;
+
+    QVector<TerminalChar> stream;
+    QVector<bool> hardBreaks; // Track where hard newlines occurred
+
+    for (int i = 0; i < allLines.size(); ++i) {
+        stream << allLines[i].chars;
+        if (!allLines[i].wrapped) {
+            hardBreaks.append(true);
+        } else {
+            hardBreaks.append(false);
+        }
+    }
+
     m_cols = safeCols;
     m_rows = safeRows;
 
-    // Adjust visible lines
+    // Re-wrap the stream into new lines
+    QVector<TerminalLine> newTotalLines;
+    TerminalLine currentLine;
+    
+    for (int i = 0; i < allLines.size(); ++i) {
+        const auto &oldLine = allLines[i];
+        
+        // Trim trailing empty chars for meaningful re-wrap
+        int lastRealChar = -1;
+        for (int j = oldLine.chars.size() - 1; j >= 0; --j) {
+            if (oldLine.chars[j].character != 0 && oldLine.chars[j].character != ' ') {
+                lastRealChar = j;
+                break;
+            }
+        }
+
+        int limit = oldLine.wrapped ? oldLine.chars.size() : (lastRealChar + 1);
+
+        for (int j = 0; j < limit; ++j) {
+            currentLine.chars.append(oldLine.chars[j]);
+            if (currentLine.chars.size() >= m_cols) {
+                currentLine.wrapped = true;
+                newTotalLines.append(currentLine);
+                currentLine = TerminalLine();
+            }
+        }
+        
+        if (!oldLine.wrapped) {
+            currentLine.wrapped = false;
+            newTotalLines.append(currentLine);
+            currentLine = TerminalLine();
+        }
+    }
+    if (!currentLine.chars.isEmpty()) {
+        newTotalLines.append(currentLine);
+    }
+
+    // Split back into history and visible
+    m_visibleLines.clear();
+    int visibleCount = qMin((int)newTotalLines.size(), m_rows);
+    if (newTotalLines.size() > m_rows) {
+        m_historyLines = newTotalLines.mid(0, newTotalLines.size() - m_rows);
+        m_visibleLines = newTotalLines.mid(newTotalLines.size() - m_rows);
+    } else {
+        m_historyLines.clear();
+        m_visibleLines = newTotalLines;
+    }
+
+    // Ensure we have exactly m_rows in visible
     while (m_visibleLines.size() < m_rows) {
         m_visibleLines.append(TerminalLine());
     }
-    while (m_visibleLines.size() > m_rows) {
-        m_historyLines.append(m_visibleLines.takeFirst());
-        if (m_historyLines.size() > m_scrollbackLimit) m_historyLines.removeFirst();
+    if (m_visibleLines.size() > m_rows) {
+        m_visibleLines.resize(m_rows);
     }
 
     m_cursorX = qBound(0, m_cursorX, m_cols - 1);

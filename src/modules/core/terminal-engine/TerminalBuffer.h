@@ -18,6 +18,7 @@ struct TerminalChar {
 
 struct TerminalLine {
     QVector<TerminalChar> chars;
+    bool wrapped = false; // True if this line wraps into the next one
 };
 
 class TerminalBuffer : public QObject
@@ -62,6 +63,24 @@ public:
     int totalLines() const;
     int scrollbackLimit() const { return m_scrollbackLimit; }
 
+    bool mouseTracking() const { return m_mouseTracking; }
+    void setMouseTracking(bool enable) { m_mouseTracking = enable; }
+    
+    bool mouseButtonTracking() const { return m_mouseButtonTracking; }
+    void setMouseButtonTracking(bool enable) { m_mouseButtonTracking = enable; }
+    
+    bool mouseAnyTracking() const { return m_mouseAnyTracking; }
+    void setMouseAnyTracking(bool enable) { m_mouseAnyTracking = enable; }
+    
+    bool mouseSgrMode() const { return m_mouseSgrMode; }
+    void setMouseSgrMode(bool enable) { m_mouseSgrMode = enable; }
+    
+    bool bracketedPasteMode() const { return m_bracketedPaste; }
+    void setBracketedPasteMode(bool enable) { m_bracketedPaste = enable; }
+
+    bool insertMode() const { return m_insertMode; }
+    void setInsertMode(bool enable) { m_insertMode = enable; }
+
     // Use these for safe access in the renderer
     QReadWriteLock* lock() const { return &m_lock; }
     
@@ -92,6 +111,14 @@ private:
     TerminalChar m_currentAttr;
     mutable QReadWriteLock m_lock;
     bool m_batchMode = false;
+
+    // Interactive modes
+    bool m_mouseTracking = false;
+    bool m_mouseButtonTracking = false;
+    bool m_mouseAnyTracking = false;
+    bool m_mouseSgrMode = false;
+    bool m_bracketedPaste = false;
+    bool m_insertMode = false;
 };
 
 #endif // TERMINAL_BUFFER_H
