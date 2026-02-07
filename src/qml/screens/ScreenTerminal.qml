@@ -14,6 +14,8 @@ Item {
     TerminalRenderer {
         id: terminal
         anchors.fill: parent
+        anchors.leftMargin: 10
+        anchors.topMargin: 10
         buffer: root.session ? root.session.buffer : null
         active: StackLayout.isCurrentItem
 
@@ -44,17 +46,17 @@ Item {
                 forceActiveFocus();
             }
         }
-
-        // Focus border or other indicators
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.color: terminal.activeFocus ? Theme.colorPrimary.light : "transparent"
-            border.width: 1
-            opacity: 0.5
-            z: 10
-        }
     }
+
+    // // Focus border or other indicators
+    // Rectangle {
+    //     anchors.fill: parent
+    //     color: "transparent"
+    //     border.color: terminal.activeFocus ? Theme.colorPrimary.light : "transparent"
+    //     border.width: 1
+    //     opacity: 0.5
+    //     z: 10
+    // }
 
     // Context Menu
     Menu {
