@@ -37,6 +37,8 @@ public:
     void clear();
     void eraseLine(int mode); // 0: end, 1: start, 2: all
     void eraseDisplay(int mode); // 0: end, 1: start, 2: all
+    void deleteChars(int n);
+    void insertChars(int n);
     void resize(int cols, int rows);
     
     void setCursorPos(int x, int y);

@@ -156,5 +156,6 @@ void AnsiParser::handleCSI(const QByteArray &params)
     case 'D': m_buffer->moveCursor(-getParam(0, 1), 0); break;  // CUB
     case 'J': m_buffer->eraseDisplay(getParam(0, 0)); break;    // ED - Erase in Display
     case 'K': m_buffer->eraseLine(getParam(0, 0)); break;       // EL - Erase in Line
+    case 'P': m_buffer->deleteChars(getParam(0, 1)); break;     // DCH - Delete Character
     }
 }

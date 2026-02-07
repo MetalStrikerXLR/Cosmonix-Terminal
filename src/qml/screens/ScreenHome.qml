@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Controls.Material
 
 import Cosmonix.Components
 import Cosmonix.Modules.Core
@@ -219,6 +220,10 @@ Rectangle {
                             }
                         }
 
+                        onContextMenuRequested: (x, y) => {
+                            terminalContextMenu.popup(terminal, x, y);
+                        }
+
                         // Focus border
                         Rectangle {
                             anchors.fill: parent
@@ -227,45 +232,60 @@ Rectangle {
                             border.width: 1
                             opacity: 0.3
                         }
-                    }
 
-                    // Professional Scrollbar
-                    Rectangle {
-                        id: scrollBarContainer
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: 12
-                        color: Theme.colorBackground.dark
-                        visible: terminal.scrollback > 0
+                        CScrollBar {
+                            id: scrollBar
+                            anchors.right: terminal.right
+                            anchors.top: terminal.top
+                            anchors.bottom: terminal.bottom
 
-                        Rectangle {
-                            id: scrollThumb
-                            width: 6
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            radius: 3
-                            color: Theme.colorSurface.border
-                            opacity: scrollMouse.hovered ? 0.8 : 0.4
+                            size: terminal.rows / Math.max(terminal.rows, terminal.scrollback + terminal.rows)
+                            position: (terminal.scrollback - terminal.scrollOffset) / Math.max(1, terminal.scrollback + terminal.rows)
 
-                            // Calculate thumb position and height
-                            height: Math.max(20, (terminal.height / (terminal.scrollback + terminal.height / 20)) * terminal.height)
-                            y: {
-                                if (terminal.scrollback === 0)
-                                    return 0;
-                                let ratio = terminal.scrollOffset / terminal.scrollback;
-                                return (parent.height - height) * (1.0 - ratio);
-                            }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: 150
+                            onPositionChanged: {
+                                if (pressed) {
+                                    terminal.scrollOffset = Math.round(terminal.scrollback - position * (terminal.scrollback + terminal.rows));
                                 }
                             }
                         }
 
-                        MouseArea {
-                            id: scrollMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            // Drag logic could be added here if needed, but wheel is primary for now
+                        Menu {
+                            id: terminalContextMenu
+                            Material.theme: Material.Dark
+                            Material.accent: Theme.colorPrimary.light
+
+                            MenuItem {
+                                text: "Copy"
+                                enabled: terminal.hasSelection
+                                onClicked: terminal.copy()
+                            }
+
+                            MenuItem {
+                                text: "Paste"
+                                onClicked: terminal.paste()
+                            }
+
+                            MenuSeparator {}
+
+                            MenuItem {
+                                text: "Select All"
+                                onClicked: terminal.selectAll()
+                            }
+
+                            MenuItem {
+                                text: "Clear Terminal"
+                                onClicked: terminal.clearTerminal()
+                            }
+
+                            MenuSeparator {
+                                visible: terminal.hoveredUrl !== ""
+                            }
+
+                            MenuItem {
+                                text: "Open Link"
+                                visible: terminal.hoveredUrl !== ""
+                                onClicked: Qt.openUrlExternally(terminal.hoveredUrl)
+                            }
                         }
                     }
                 }

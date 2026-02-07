@@ -128,6 +128,42 @@ void TerminalBuffer::eraseDisplay(int mode)
     if (!m_batchMode) emit bufferChanged();
 }
 
+void TerminalBuffer::deleteChars(int n)
+{
+    QWriteLocker locker(&m_lock);
+    if (m_cursorY < 0 || m_cursorY >= m_visibleLines.size()) return;
+    auto &line = m_visibleLines[m_cursorY];
+    
+    if (m_cursorX < line.chars.size()) {
+        int count = qMin(n, (int)line.chars.size() - m_cursorX);
+        line.chars.remove(m_cursorX, count);
+        // Pad with empty chars to maintain consistency and avoid "tail" artifacts
+        while (line.chars.size() < m_cols) {
+            line.chars.append(TerminalChar());
+        }
+    }
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
+}
+
+void TerminalBuffer::insertChars(int n)
+{
+    QWriteLocker locker(&m_lock);
+    if (m_cursorY < 0 || m_cursorY >= m_visibleLines.size()) return;
+    auto &line = m_visibleLines[m_cursorY];
+    
+    int count = qMin(n, m_cols - m_cursorX);
+    for (int i = 0; i < count; ++i) {
+        line.chars.insert(m_cursorX, TerminalChar());
+    }
+    
+    if (line.chars.size() > m_cols) {
+        line.chars.resize(m_cols);
+    }
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
+}
+
 void TerminalBuffer::resize(int cols, int rows)
 {
     QWriteLocker locker(&m_lock);

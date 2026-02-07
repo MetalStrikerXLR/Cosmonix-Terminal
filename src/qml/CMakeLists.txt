@@ -5,6 +5,7 @@ set(QML_MODULES
     components/core/Toaster/Toast.qml
     components/core/CInput.qml
     components/core/CButton.qml
+    components/core/CScrollBar.qml
     components/core/ConnectionDialog/ConnectionDialog.qml
 )
 
