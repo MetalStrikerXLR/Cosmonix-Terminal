@@ -24,6 +24,7 @@ public:
 
     Q_INVOKABLE void createSession(const QString &protocolId, const QVariantMap &config);
     Q_INVOKABLE void closeSession(const QString &sessionId);
+    Q_INVOKABLE void setSessionActiveById(const QString &sessionId);
     
     Q_PROPERTY(QVariantList sessions READ sessions NOTIFY sessionsChanged FINAL)
     Q_PROPERTY(ISession* activeSession READ activeSession WRITE setActiveSession NOTIFY activeSessionChanged FINAL)

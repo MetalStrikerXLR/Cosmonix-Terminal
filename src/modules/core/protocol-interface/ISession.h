@@ -31,10 +31,10 @@ public:
     virtual QString sessionName() const = 0;
     virtual State state() const = 0;
 
-    virtual void connectSession() = 0;
-    virtual void disconnectSession() = 0;
+    Q_INVOKABLE virtual void connectSession() = 0;
+    Q_INVOKABLE virtual void disconnectSession() = 0;
 
-    virtual void writeData(const QByteArray &data) = 0;
+    Q_INVOKABLE virtual void writeData(const QByteArray &data) = 0;
 
 signals:
     void stateChanged(ISession::State newState);

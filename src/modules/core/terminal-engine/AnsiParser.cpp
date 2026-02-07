@@ -1,5 +1,15 @@
 #include "AnsiParser.h"
 #include <QDebug>
+#include <QColor>
+
+namespace {
+    const QColor ansiColors[] = {
+        QColor("#000000"), QColor("#cd0000"), QColor("#00cd00"), QColor("#cdcd00"),
+        QColor("#0000ee"), QColor("#cd00cd"), QColor("#00cdcd"), QColor("#e5e5e5"),
+        QColor("#7f7f7f"), QColor("#ff0000"), QColor("#00ff00"), QColor("#ffff00"),
+        QColor("#5c5cff"), QColor("#ff00ff"), QColor("#00ffff"), QColor("#ffffff")
+    };
+}
 
 AnsiParser::AnsiParser(TerminalBuffer *buffer, QObject *parent)
     : QObject(parent)
@@ -17,7 +27,6 @@ void AnsiParser::processData(const QByteArray &data)
         if (m_inEscape) {
             if (m_inCSI) {
                 m_currentSequence.append(c);
-                // CSI sequences end with a character in the range 0x40-0x7E
                 if (c >= 0x40 && c <= 0x7E) {
                     handleCSI(m_currentSequence);
                     m_inEscape = false;
@@ -28,13 +37,12 @@ void AnsiParser::processData(const QByteArray &data)
                 if (c == '[') {
                     m_inCSI = true;
                 } else {
-                    // Handle other ESC sequences (simplified)
                     handleEscapeSequence(QByteArray(1, c));
                     m_inEscape = false;
                 }
             }
         } else {
-            if (c == '\x1B') { // ESC
+            if (c == '\x1B') {
                 m_inEscape = true;
                 m_currentSequence.clear();
             } else if (c == '\n') {
@@ -43,6 +51,9 @@ void AnsiParser::processData(const QByteArray &data)
                 m_buffer->setCursorPos(0, m_buffer->cursorY());
             } else if (c == '\b') {
                 m_buffer->backspace();
+            } else if (c == '\t') {
+                int nextTab = (m_buffer->cursorX() / 8 + 1) * 8;
+                m_buffer->setCursorPos(nextTab, m_buffer->cursorY());
             } else {
                 m_buffer->insertChar(static_cast<char32_t>(static_cast<unsigned char>(c)));
             }
@@ -52,7 +63,14 @@ void AnsiParser::processData(const QByteArray &data)
 
 void AnsiParser::handleEscapeSequence(const QByteArray &seq)
 {
-    // Implementation for non-CSI escape sequences
+    if (seq == "D") { // Index
+        m_buffer->newLine();
+    } else if (seq == "M") { // Reverse Index
+        m_buffer->moveCursor(0, -1);
+    } else if (seq == "c") { // Reset
+        m_buffer->clear();
+        m_buffer->resetAttributes();
+    }
 }
 
 void AnsiParser::handleCSI(const QByteArray &params)
@@ -60,29 +78,49 @@ void AnsiParser::handleCSI(const QByteArray &params)
     if (params.isEmpty()) return;
     char command = params.at(params.size() - 1);
     QByteArray data = params.left(params.size() - 1);
-    
-    // Split parameters by ';'
     QList<QByteArray> paramList = data.split(';');
 
+    auto getParam = [&](int index, int def) {
+        if (index >= paramList.size() || paramList[index].isEmpty()) return def;
+        return paramList[index].toInt();
+    };
+
     switch (command) {
-        case 'm': // SGR - Select Graphic Rendition
-            // Handle colors and text attributes
+        case 'm': { // SGR
+            if (paramList.isEmpty()) {
+                m_buffer->resetAttributes();
+                break;
+            }
+            for (int i = 0; i < paramList.size(); ++i) {
+                int code = paramList[i].toInt();
+                if (code == 0) m_buffer->resetAttributes();
+                else if (code == 1) m_buffer->setBold(true);
+                else if (code == 22) m_buffer->setBold(false);
+                else if (code >= 30 && code <= 37) m_buffer->setForeground(ansiColors[code - 30]);
+                else if (code >= 90 && code <= 97) m_buffer->setForeground(ansiColors[code - 90 + 8]);
+                else if (code == 39) m_buffer->setForeground(Qt::white);
+                else if (code >= 40 && code <= 47) m_buffer->setBackground(ansiColors[code - 40]);
+                else if (code >= 100 && code <= 107) m_buffer->setBackground(ansiColors[code - 100 + 8]);
+                else if (code == 49) m_buffer->setBackground(Qt::transparent);
+            }
             break;
-        case 'H': // CUP - Cursor Position
-        case 'f':
-            // Move cursor
+        }
+        case 'H': // CUP
+        case 'f': {
+            int row = getParam(0, 1) - 1;
+            int col = getParam(1, 1) - 1;
+            m_buffer->setCursorPos(col, row);
             break;
-        case 'A': // CUU - Cursor Up
-            break;
-        case 'B': // CUD - Cursor Down
-            break;
-        case 'C': // CUF - Cursor Forward
-            break;
-        case 'D': // CUB - Cursor Back
+        }
+        case 'A': m_buffer->moveCursor(0, -getParam(0, 1)); break; // CUU
+        case 'B': m_buffer->moveCursor(0, getParam(0, 1)); break; // CUD
+        case 'C': m_buffer->moveCursor(getParam(0, 1), 0); break; // CUF
+        case 'D': m_buffer->moveCursor(-getParam(0, 1), 0); break; // CUB
+        case 'J': // ED - Erase in Display
+            if (getParam(0, 0) == 2) m_buffer->clear();
             break;
         case 'K': // EL - Erase in Line
-            break;
-        case 'J': // ED - Erase in Display
+            // TODO: Implement line erasing
             break;
     }
 }

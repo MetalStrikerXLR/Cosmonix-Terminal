@@ -4,10 +4,18 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Cosmonix.Components
+import Cosmonix.Modules.Core
 
 Rectangle {
     id: root
     color: Theme.colorBackground.light
+
+    ///////////////////////////
+    //--- Global Dialogs ---//
+    ///////////////////////////
+    ConnectionDialog {
+        id: connectionDialog
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -37,32 +45,9 @@ Rectangle {
                     radius: 4
                     color: Theme.colorPrimary.light
                 }
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: Resp.width(40)
-                    Layout.preferredHeight: Layout.preferredWidth
-                    radius: 4
-                    color: Theme.colorSurface.light
-                }
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: Resp.width(40)
-                    Layout.preferredHeight: Layout.preferredWidth
-                    radius: 4
-                    color: Theme.colorSurface.light
-                }
 
                 Item {
                     Layout.fillHeight: true
-                }
-
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: Resp.width(40)
-                    Layout.preferredHeight: Layout.preferredWidth
-                    radius: 4
-                    color: Theme.colorSurface.light
-                    Layout.bottomMargin: Resp.height(20)
                 }
             }
         }
@@ -93,35 +78,53 @@ Rectangle {
                     id: sessionListView
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    model: ListModel {
-                        ListElement {
-                            name: "Local Terminal"
-                        }
-                        ListElement {
-                            name: "Remote SSH"
-                        }
-                        ListElement {
-                            name: "Serial COM1"
-                        }
-                    }
+                    model: SessionManager.sessions
+                    spacing: 4
                     delegate: ItemDelegate {
                         id: sessionDelegate
                         width: sessionListView.width
-                        height: Resp.height(40)
+                        height: Resp.height(44)
 
                         required property string name
+                        required property string id
 
-                        contentItem: Text {
-                            text: name
-                            color: Theme.colorSurface.contrast
-                            verticalAlignment: Text.AlignVCenter
+                        contentItem: RowLayout {
+                            spacing: 12
+                            Rectangle {
+                                Layout.preferredWidth: 8
+                                Layout.preferredHeight: 8
+                                radius: 4
+                                color: SessionManager.activeSession && SessionManager.activeSession.sessionId === id ? Theme.colorPrimary.light : "transparent"
+                                border.color: Theme.colorSurface.border
+                                border.width: 1
+                            }
+                            Text {
+                                text: name
+                                color: SessionManager.activeSession && SessionManager.activeSession.sessionId === id ? Theme.colorPrimary.light : Theme.colorSurface.contrast
+                                verticalAlignment: Text.AlignVCenter
+                                font.family: Theme.primaryFont
+                                Layout.fillWidth: true
+                            }
                         }
 
                         background: Rectangle {
-                            color: sessionDelegate.hovered ? Theme.colorBackground.light : "transparent"
-                            radius: 4
+                            color: sessionDelegate.hovered ? Theme.colorSurface.border : "transparent"
+                            radius: 6
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 100
+                                }
+                            }
                         }
+
+                        onClicked: SessionManager.setSessionActiveById(id)
                     }
+                }
+
+                CButton {
+                    text: "+ New SSH Session"
+                    Layout.fillWidth: true
+                    onClicked: connectionDialog.open()
                 }
             }
         }
@@ -133,7 +136,7 @@ Rectangle {
             id: mainWorkspace
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: Theme.colorBackground.light
+            color: "black"
 
             ColumnLayout {
                 anchors.fill: parent
@@ -150,33 +153,74 @@ Rectangle {
                         anchors.leftMargin: Resp.width(10)
                         spacing: Resp.width(2)
 
-                        // Placeholder Tab
-                        Rectangle {
-                            width: Resp.width(150)
-                            height: parent.height
-                            color: Theme.colorBackground.light
-                            border.color: Theme.colorSurface.border
+                        Repeater {
+                            model: SessionManager.sessions
+                            delegate: Rectangle {
+                                required property var modelData
+                                required property int index
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Terminal 1"
-                                color: Theme.colorPrimary.light
+                                width: Resp.width(160)
+                                height: 40
+                                color: (SessionManager.activeSession && SessionManager.activeSession.sessionId === modelData.id) ? "black" : Theme.colorBackground.dark
+                                border.color: Theme.colorSurface.border
+                                radius: 4
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 8
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData.name
+                                        color: (SessionManager.activeSession && SessionManager.activeSession.sessionId === modelData.id) ? Theme.colorPrimary.light : Theme.colorSurface.contrast
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 12
+                                    }
+
+                                    // Close button
+                                    Text {
+                                        text: "×"
+                                        color: closeMouse.containsMouse ? Theme.colorError.light : Theme.colorSurface.contrast
+                                        font.pixelSize: 18
+                                        MouseArea {
+                                            id: closeMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            onClicked: SessionManager.closeSession(modelData.id)
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: SessionManager.setSessionActiveById(modelData.id)
+                                }
                             }
                         }
                     }
                 }
 
-                // Terminal View Placeholder
-                Rectangle {
+                // Terminal View
+                TerminalRenderer {
+                    id: terminal
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: "black"
+                    buffer: SessionManager.activeSession ? SessionManager.activeSession.buffer : null
+                    active: true
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Terminal Rendering Engine Ready..."
-                        color: "#00FF00"
-                        font.family: Theme.monoFont
+                    onSendData: data => {
+                        if (SessionManager.activeSession) {
+                            SessionManager.activeSession.writeData(data);
+                        }
+                    }
+
+                    // Focus border
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "transparent"
+                        border.color: terminal.activeFocus ? Theme.colorPrimary.light : "transparent"
+                        border.width: 1
+                        opacity: 0.3
                     }
                 }
             }

@@ -3,6 +3,7 @@
 #include <QPermissions>
 
 #include <plugin-manager/PluginManager.h>
+#include <ssh-client/SSHPlugin.h>
 
 init::init(QGuiApplication *app, QQmlApplicationEngine *engine, QObject *parent)
     : QObject(parent)
@@ -14,6 +15,9 @@ init::init(QGuiApplication *app, QQmlApplicationEngine *engine, QObject *parent)
 
     // Initialize core components
     PluginManager::instance()->loadPlugins();
+    
+    // Statically register plugins for MVP
+    PluginManager::instance()->registerPlugin(new SSHPlugin(this));
 }
 
 init::~init()

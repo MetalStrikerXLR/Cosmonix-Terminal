@@ -48,6 +48,14 @@ void PluginManager::loadPlugins()
     */
 }
 
+void PluginManager::registerPlugin(IProtocolPlugin *plugin)
+{
+    if (plugin && !m_plugins.contains(plugin->protocolId())) {
+        m_plugins.insert(plugin->protocolId(), plugin);
+        qDebug() << "Registered plugin:" << plugin->protocolId();
+    }
+}
+
 QList<IProtocolPlugin*> PluginManager::plugins() const
 {
     return m_plugins.values();

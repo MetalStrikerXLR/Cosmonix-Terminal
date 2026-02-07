@@ -21,6 +21,7 @@ public:
     /////////////////////////////////
 
     void loadPlugins();
+    void registerPlugin(IProtocolPlugin *plugin);
     QList<IProtocolPlugin*> plugins() const;
     IProtocolPlugin* findPlugin(const QString &protocolId) const;
 

@@ -11,10 +11,13 @@
 #include <terminal-engine/TerminalBuffer.h>
 
 #include <libssh/libssh.h>
+#include <QMutex>
 
 class SSHSession : public ISession
 {
     Q_OBJECT
+
+    Q_PROPERTY(TerminalBuffer* buffer READ buffer CONSTANT)
 
 public:
     explicit SSHSession(const QVariantMap &config, QObject *parent = nullptr);
@@ -29,7 +32,7 @@ public:
     void writeData(const QByteArray &data) override;
 
     // External objects
-    TerminalBuffer* buffer() const { return m_buffer; }
+    TerminalBuffer* buffer() const;
 
 private:
     void runConnect();
@@ -53,6 +56,7 @@ private:
     // Engine
     TerminalBuffer *m_buffer;
     AnsiParser *m_parser;
+    QMutex m_sshMutex;
 };
 
 #endif // SSH_SESSION_H

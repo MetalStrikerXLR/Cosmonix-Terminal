@@ -2,6 +2,7 @@
 #include <QUuid>
 #include <QDebug>
 #include <QThread>
+#include <QThread>
 
 SSHSession::SSHSession(const QVariantMap &config, QObject *parent)
     : ISession(parent)
@@ -23,6 +24,11 @@ SSHSession::~SSHSession()
     disconnectSession();
 }
 
+TerminalBuffer* SSHSession::buffer() const
+{
+    return m_buffer;
+}
+
 void SSHSession::connectSession()
 {
     if (m_state != State::Disconnected) return;
@@ -39,12 +45,14 @@ void SSHSession::disconnectSession()
     m_stopFlag = true;
     
     if (m_channel) {
+        QMutexLocker locker(&m_sshMutex);
         ssh_channel_close(m_channel);
         ssh_channel_free(m_channel);
         m_channel = nullptr;
     }
 
     if (m_ssh) {
+        QMutexLocker locker(&m_sshMutex);
         ssh_disconnect(m_ssh);
         ssh_free(m_ssh);
         m_ssh = nullptr;
@@ -58,6 +66,7 @@ void SSHSession::writeData(const QByteArray &data)
 {
     if (m_state != State::Connected || !m_channel) return;
 
+    QMutexLocker locker(&m_sshMutex);
     ssh_channel_write(m_channel, data.data(), data.size());
 }
 
@@ -127,18 +136,23 @@ void SSHSession::runReadLoop()
 {
     char buffer[4096];
     while (!m_stopFlag.load()) {
-        int nbytes = ssh_channel_read(m_channel, buffer, sizeof(buffer), 0);
+        int nbytes = 0;
+        {
+            QMutexLocker locker(&m_sshMutex);
+            if (!m_channel || ssh_channel_is_eof(m_channel)) break;
+            nbytes = ssh_channel_read_nonblocking(m_channel, buffer, sizeof(buffer), 0);
+        }
+
         if (nbytes > 0) {
             QByteArray data(buffer, nbytes);
-            // Parsing and buffer updates are internal to AnsiParser/TerminalBuffer
-            // which now handle their own thread safety via mutexes
             m_parser->processData(data);
+        } else if (nbytes == 0) {
+            // No data, sleep a bit to avoid CPU pegging
+            QThread::msleep(10);
         } else if (nbytes == SSH_ERROR) {
             if (!m_stopFlag.load()) {
-                emit errorOccurred("SSH read error: " + QString::fromUtf8(ssh_get_error(m_ssh)));
+                emit errorOccurred("SSH read error");
             }
-            break;
-        } else if (ssh_channel_is_eof(m_channel)) {
             break;
         }
     }

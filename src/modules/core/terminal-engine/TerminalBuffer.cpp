@@ -1,6 +1,7 @@
 #include "TerminalBuffer.h"
 #include <QReadLocker>
 #include <QWriteLocker>
+#include <QDebug>
 
 TerminalBuffer::TerminalBuffer(int cols, int rows, QObject *parent)
     : QObject(parent)
@@ -15,11 +16,13 @@ TerminalBuffer::TerminalBuffer(int cols, int rows, QObject *parent)
 void TerminalBuffer::insertChar(char32_t c)
 {
     QWriteLocker locker(&m_lock);
-    if (m_cursorY >= m_lines.size()) {
-        m_lines.append(TerminalLine());
+    
+    // Ensure we have enough visible lines
+    while (m_visibleLines.size() <= m_cursorY) {
+        m_visibleLines.append(TerminalLine());
     }
 
-    auto &line = m_lines[m_cursorY];
+    auto &line = m_visibleLines[m_cursorY];
     if (m_cursorX >= line.chars.size()) {
         line.chars.resize(m_cursorX + 1);
     }
@@ -30,7 +33,7 @@ void TerminalBuffer::insertChar(char32_t c)
 
     m_cursorX++;
     if (m_cursorX >= m_cols) {
-        locker.unlock(); // Unlock before calling newLine which will lock again
+        locker.unlock();
         newLine();
     } else {
         emit bufferChanged();
@@ -42,14 +45,20 @@ void TerminalBuffer::newLine()
     QWriteLocker locker(&m_lock);
     m_cursorX = 0;
     m_cursorY++;
+    
     if (m_cursorY >= m_rows) {
-        // Simple scrolling: remove first line, add new one at end
-        m_lines.removeFirst();
+        // Move top visible line to history
+        if (!m_visibleLines.isEmpty()) {
+            m_historyLines.append(m_visibleLines.takeFirst());
+            if (m_historyLines.size() > m_scrollbackLimit) {
+                m_historyLines.removeFirst();
+            }
+        }
         m_cursorY = m_rows - 1;
     }
     
-    if (m_cursorY >= m_lines.size()) {
-        m_lines.append(TerminalLine());
+    while (m_visibleLines.size() <= m_cursorY) {
+        m_visibleLines.append(TerminalLine());
     }
     emit bufferChanged();
 }
@@ -64,12 +73,38 @@ void TerminalBuffer::backspace()
 void TerminalBuffer::clear()
 {
     QWriteLocker locker(&m_lock);
-    m_lines.clear();
+    m_visibleLines.clear();
+    m_historyLines.clear();
     for (int i = 0; i < m_rows; ++i) {
-        m_lines.append(TerminalLine());
+        m_visibleLines.append(TerminalLine());
     }
     m_cursorX = 0;
     m_cursorY = 0;
+    emit bufferChanged();
+}
+
+void TerminalBuffer::resize(int cols, int rows)
+{
+    QWriteLocker locker(&m_lock);
+    if (cols == m_cols && rows == m_rows) return;
+
+    m_cols = cols;
+    m_rows = rows;
+
+    // Adjust visible lines
+    while (m_visibleLines.size() < m_rows) {
+        m_visibleLines.append(TerminalLine());
+    }
+    while (m_visibleLines.size() > m_rows) {
+        // If we shrink height, push bottom lines to history or just discard?
+        // Usually, terminals push top visible to history
+        m_historyLines.append(m_visibleLines.takeFirst());
+        if (m_historyLines.size() > m_scrollbackLimit) m_historyLines.removeFirst();
+    }
+
+    m_cursorX = qBound(0, m_cursorX, m_cols - 1);
+    m_cursorY = qBound(0, m_cursorY, m_rows - 1);
+    
     emit bufferChanged();
 }
 
@@ -86,7 +121,32 @@ void TerminalBuffer::moveCursor(int dx, int dy)
     setCursorPos(m_cursorX + dx, m_cursorY + dy);
 }
 
+void TerminalBuffer::setForeground(const QColor &color)
+{
+    QWriteLocker locker(&m_lock);
+    m_currentAttr.foreground = color;
+}
+
+void TerminalBuffer::setBackground(const QColor &color)
+{
+    QWriteLocker locker(&m_lock);
+    m_currentAttr.background = color;
+}
+
+void TerminalBuffer::setBold(bool bold)
+{
+    QWriteLocker locker(&m_lock);
+    m_currentAttr.bold = bold;
+}
+
+void TerminalBuffer::resetAttributes()
+{
+    QWriteLocker locker(&m_lock);
+    m_currentAttr = TerminalChar();
+}
+
 int TerminalBuffer::cols() const { QReadLocker locker(&m_lock); return m_cols; }
 int TerminalBuffer::rows() const { QReadLocker locker(&m_lock); return m_rows; }
 int TerminalBuffer::cursorX() const { QReadLocker locker(&m_lock); return m_cursorX; }
 int TerminalBuffer::cursorY() const { QReadLocker locker(&m_lock); return m_cursorY; }
+int TerminalBuffer::totalLines() const { QReadLocker locker(&m_lock); return m_historyLines.size() + m_visibleLines.size(); }

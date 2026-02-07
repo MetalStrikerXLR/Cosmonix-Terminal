@@ -40,6 +40,7 @@ void SessionManager::createSession(const QString &protocolId, const QVariantMap 
     setActiveSession(session);
 
     connect(session, &ISession::errorOccurred, this, &SessionManager::notifyError);
+    session->connectSession();
 
     emit sessionsChanged();
     emit sessionCreated(session);
@@ -56,6 +57,16 @@ void SessionManager::closeSession(const QString &sessionId)
             session->deleteLater();
             emit sessionsChanged();
             break;
+        }
+    }
+}
+
+void SessionManager::setSessionActiveById(const QString &sessionId)
+{
+    for (ISession* session : m_sessionList) {
+        if (session->sessionId() == sessionId) {
+            setActiveSession(session);
+            return;
         }
     }
 }

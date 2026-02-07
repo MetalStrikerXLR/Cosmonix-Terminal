@@ -3,6 +3,9 @@ set(QML_MODULES
     main.qml
     screens/ScreenHome.qml
     components/core/Toaster/Toast.qml
+    components/core/CInput.qml
+    components/core/CButton.qml
+    components/core/ConnectionDialog/ConnectionDialog.qml
 )
 
 set(SINGLETON_QML_MODULES
