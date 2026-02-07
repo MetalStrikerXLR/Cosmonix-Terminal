@@ -29,23 +29,23 @@ Rectangle {
         }
 
         ProtocolButton {
-            icon: "\uf0c1" // link
+            icon: "ssh"
             label: "SSH"
             onClicked: connectionDialog.open()
         }
 
         ProtocolButton {
-            icon: "\uf2db" // microchip
+            icon: "serial"
             label: "Serial"
         }
 
         ProtocolButton {
-            icon: "\uf15b" // file
+            icon: "sftp"
             label: "SFTP"
         }
 
         ProtocolButton {
-            icon: "\uf390" // network-wired
+            icon: "telnet"
             label: "Telnet"
         }
 
@@ -76,12 +76,14 @@ Rectangle {
                 id: layout
                 anchors.centerIn: parent
                 spacing: 8
-                Text {
-                    text: btn.icon
-                    font.family: "Font Awesome 6 Free"
-                    font.pixelSize: 14
+                
+                CIcon {
+                    source: "qrc:/Cosmonix/Assets/icons/protocol/" + btn.icon + ".svg"
+                    width: 16
+                    height: 16
                     color: Theme.colorPrimary.light
                 }
+                
                 Text {
                     text: btn.label
                     font.pixelSize: 12

@@ -12,4 +12,20 @@ qt_add_qml_module(assets
         fonts/din-next-lt-pro-bold.otf
         fonts/din-next-lt-pro-medium.otf
         fonts/din-next-lt-pro-regular.otf
+        
+        icons/navigation/terminal.svg
+        icons/navigation/bookmark.svg
+        icons/navigation/folder-network.svg
+        icons/navigation/settings.svg
+        
+        icons/actions/add.svg
+        icons/actions/close.svg
+        icons/actions/search.svg
+        icons/actions/arrow-up.svg
+        icons/actions/arrow-down.svg
+        
+        icons/protocol/ssh.svg
+        icons/protocol/serial.svg
+        icons/protocol/sftp.svg
+        icons/protocol/telnet.svg
 )

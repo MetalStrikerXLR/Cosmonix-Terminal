@@ -117,20 +117,47 @@ Item {
             }
 
             ToolButton {
-                text: "\uf062" // arrow-up
-                font.family: "Font Awesome 6 Free"
+                // text: "\uf062" // arrow-up
+                // font.family: "Font Awesome 6 Free"
+                contentItem: Item {
+                    CIcon {
+                        anchors.centerIn: parent
+                        source: "qrc:/Cosmonix/Assets/icons/actions/arrow-up.svg"
+                        width: 16
+                        height: 16
+                        color: Theme.colorSurface.contrast
+                    }
+                }
                 onClicked: terminal.findPrevious()
             }
 
             ToolButton {
-                text: "\uf063" // arrow-down
-                font.family: "Font Awesome 6 Free"
+                // text: "\uf063" // arrow-down
+                // font.family: "Font Awesome 6 Free"
+                contentItem: Item {
+                    CIcon {
+                        anchors.centerIn: parent
+                        source: "qrc:/Cosmonix/Assets/icons/actions/arrow-down.svg"
+                        width: 16
+                        height: 16
+                        color: Theme.colorSurface.contrast
+                    }
+                }
                 onClicked: terminal.findNext()
             }
 
             ToolButton {
-                text: "\uf00d" // times
-                font.family: "Font Awesome 6 Free"
+                // text: "\uf00d" // times
+                // font.family: "Font Awesome 6 Free"
+                contentItem: Item {
+                    CIcon {
+                        anchors.centerIn: parent
+                        source: "qrc:/Cosmonix/Assets/icons/actions/close.svg"
+                        width: 16
+                        height: 16
+                        color: Theme.colorSurface.contrast
+                    }
+                }
                 onClicked: terminal.searchVisible = false
             }
         }

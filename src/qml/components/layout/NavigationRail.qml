@@ -23,21 +23,21 @@ Rectangle {
 
         // Navigation Items
         NavigationItem {
-            icon: "\uf120" // terminal
+            icon: "terminal"
             label: "Sessions"
             active: NavigationManager.activePanelIndex === NavigationManager.panelSessions && NavigationManager.sidePanelVisible
             onClicked: NavigationManager.showPanel(NavigationManager.panelSessions)
         }
 
         NavigationItem {
-            icon: "\uf02e" // bookmark
+            icon: "bookmark"
             label: "Bookmarks"
             active: NavigationManager.activePanelIndex === NavigationManager.panelBookmarks && NavigationManager.sidePanelVisible
             onClicked: NavigationManager.showPanel(NavigationManager.panelBookmarks)
         }
 
         NavigationItem {
-            icon: "\uf07b" // folder/sftp
+            icon: "folder-network"
             label: "SFTP"
             active: NavigationManager.activePanelIndex === NavigationManager.panelSFTP && NavigationManager.sidePanelVisible
             onClicked: NavigationManager.showPanel(NavigationManager.panelSFTP)
@@ -48,7 +48,7 @@ Rectangle {
         }
 
         NavigationItem {
-            icon: "\uf013" // cog/settings
+            icon: "settings"
             label: "Settings"
             active: NavigationManager.activePanelIndex === NavigationManager.panelSettings && NavigationManager.sidePanelVisible
             onClicked: NavigationManager.showPanel(NavigationManager.panelSettings)
@@ -78,11 +78,11 @@ Rectangle {
                 }
             }
 
-            Text {
+            CIcon {
                 anchors.centerIn: parent
-                text: item.icon
-                font.family: "Font Awesome 6 Free"
-                font.pixelSize: 20
+                source: "qrc:/Cosmonix/Assets/icons/navigation/" + item.icon + ".svg"
+                width: 24
+                height: 24
                 color: item.active ? Theme.colorPrimary.contrast : (mouseArea.containsMouse ? Theme.colorSurface.contrast : Theme.colorSurface.contrast)
                 opacity: item.active || mouseArea.containsMouse ? 1.0 : 0.6
             }

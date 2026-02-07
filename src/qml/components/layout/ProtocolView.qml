@@ -97,13 +97,14 @@ ColumnLayout {
                                 Layout.preferredWidth: 24
                                 Layout.preferredHeight: 24
 
-                                contentItem: Text {
-                                    text: parent.text
-                                    font.family: parent.font.family
-                                    font.pixelSize: 12
-                                    color: Theme.colorSurface.contrast
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
+                                contentItem: Item {
+                                    CIcon {
+                                        anchors.centerIn: parent
+                                        source: "qrc:/Cosmonix/Assets/icons/actions/close.svg"
+                                        width: 12
+                                        height: 12
+                                        color: Theme.colorSurface.contrast
+                                    }
                                 }
 
                                 background: Rectangle {
@@ -135,13 +136,14 @@ ColumnLayout {
                 text: "+" // plus
                 font.family: "Font Awesome 6 Free"
 
-                contentItem: Text {
-                    text: parent.text
-                    font.family: parent.font.family
-                    font.pixelSize: 16
-                    color: Theme.colorSurface.contrast
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                contentItem: Item {
+                    CIcon {
+                        anchors.centerIn: parent
+                        source: "qrc:/Cosmonix/Assets/icons/actions/add.svg"
+                        width: 16
+                        height: 16
+                        color: Theme.colorSurface.contrast
+                    }
                 }
 
                 onClicked: connectionDialog.open()
