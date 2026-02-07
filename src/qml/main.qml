@@ -1,7 +1,10 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
 
+import Cosmonix.Assets
 import Cosmonix.Components
 import Cosmonix.Modules.Core
 
@@ -9,10 +12,13 @@ ApplicationWindow {
     id: rootWindow
     title: qsTr("Cosmonix (" + rootWindow.width + "x" + rootWindow.height + ")")
     color: "#000000"
-    width: 1920
-    height: 1080
+    width: 1400
+    height: 900
     visible: true
     visibility: Qt.platform.os === "android" ? Window.FullScreen : Window.Windowed
+
+    Material.theme: Material.Dark
+    Material.accent: Material.Blue
 
     Component.onCompleted: {
 
@@ -21,9 +27,7 @@ ApplicationWindow {
         ////////////////////////////////////
 
         Permissions.initialize();
-        Resp.initialize(rootWindow);
         Toaster.initialize(rootWindow);
-        NavigationManager.initialize(mainStackView);
     }
 
     Connections {
@@ -38,14 +42,37 @@ ApplicationWindow {
         }
     }
 
-    /////////////////////////////////
-    //--- App UI and Navigation ---//
-    /////////////////////////////////
+    ///////////////////////////
+    //--- Global Dialogs ---//
+    ///////////////////////////
+    ConnectionDialog {
+        id: connectionDialog
+    }
 
-    StackView {
-        id: mainStackView
-        initialItem: NavigationManager.routes["home"]
+    RowLayout {
         anchors.fill: parent
+        spacing: 0
+
+        NavigationRail {
+            id: navRail
+        }
+
+        SidePanel {
+            id: sidePanel
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
+
+            ProtocolRail {}
+
+            ProtocolView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+        }
     }
 
     onClosing: function (close) {

@@ -5,103 +5,32 @@ import QtQuick
 QtObject {
     id: nav
 
-    // Reference to the main StackView (set from main.qml)
-    property var stackView: null
+    // Panel Indices
+    readonly property int panelSessions: 0
+    readonly property int panelBookmarks: 1
+    readonly property int panelSFTP: 2
+    readonly property int panelSettings: 3
 
-    readonly property int depth: stackView ? stackView.depth : 0
-    readonly property var currentItem: stackView ? stackView.currentItem : null
-    readonly property string currentScreen: currentItem ? currentItem.objectName : ""
+    // Active State
+    property int activePanelIndex: panelSessions
+    property bool sidePanelVisible: true
 
-    //////////////////////////
-    //--- Route Registry ---//
-    //////////////////////////
-
-    readonly property var routes: ({
-       "home": "qrc:/Cosmonix/Components/screens/ScreenHome.qml",
-   })
-
-    ///////////////////////////
-    //--- Core Navigation ---//
-    ///////////////////////////
-
-    function initialize(targetStackView) {
-        stackView = targetStackView
+    function showPanel(index) {
+        if (activePanelIndex === index) {
+            sidePanelVisible = !sidePanelVisible
+        } else {
+            activePanelIndex = index
+            sidePanelVisible = true
+        }
+        console.log("NavigationManager: Switching to panel", index, "Visibility:", sidePanelVisible)
     }
 
-    function push(routeName, params) {
-        if (!stackView) {
-            console.error("NavigationManager: stackView not set")
-            return
-        }
-
-        var route = routes[routeName]
-        if (!route) {
-            console.error("NavigationManager: Unknown route:", routeName)
-            return
-        }
-
-        if (params) {
-            stackView.push(route, params)
-        }
-        else {
-            stackView.push(route)
-        }
-
-        console.log("NavigationManager: Pushed", routeName, params ? JSON.stringify(params) : "")
+    function hidePanel() {
+        sidePanelVisible = false
     }
 
-    function pop() {
-        if (!stackView || stackView.depth <= 1) {
-            return
-        }
-
-        stackView.pop()
-        console.log("NavigationManager: Popped to", currentScreen)
-    }
-
-    function popToRoot() {
-        if (!stackView) {
-            return
-        }
-
-        stackView.pop(null)
-        console.log("NavigationManager: Popped to root")
-    }
-
-    function replace(routeName, params) {
-        if (!stackView)
-            return
-
-        var route = routes[routeName]
-        if (!route) {
-            console.error("NavigationManager: Unknown route:", routeName)
-            return
-        }
-
-        if (params) {
-            stackView.replace(route, params)
-        }
-        else {
-            stackView.replace(route)
-        }
-    }
-
-    ///////////////////////////////
-    //--- Semantic Navigation ---//
-    ///////////////////////////////
-
-    function goToHome() {
-        popToRoot()
-        push("home")
-    }
-
-    function popToHome() {
-        if (!stackView) {
-            return
-        }
-
-        while (stackView.depth > 1 && currentScreen !== "HomeScreen") {
-            stackView.pop()
-        }
+    // Helper for QML bindings
+    function isActive(index) {
+        return activePanelIndex === index && sidePanelVisible
     }
 }

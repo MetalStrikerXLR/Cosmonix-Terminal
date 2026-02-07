@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 
 Item {
     id: root
@@ -21,13 +21,13 @@ Item {
         Text {
             id: labelText
             color: Theme.colorSurface.contrast
-            font.pixelSize: Resp.avg(12)
+            font.pixelSize: 12
             font.family: Theme.primaryFont
         }
 
         Rectangle {
             width: parent.width
-            height: Resp.height(40)
+            height: 40
             color: Theme.colorBackground.light
             border.color: input.activeFocus ? Theme.colorPrimary.light : Theme.colorSurface.border
             border.width: 1

@@ -2,6 +2,7 @@
 #define TERMINAL_BUFFER_H
 
 #include <QObject>
+#include <QQmlEngine>
 #include <QStringList>
 #include <QColor>
 #include <QVector>
@@ -24,6 +25,7 @@ struct TerminalLine {
 class TerminalBuffer : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
 
 public:
     explicit TerminalBuffer(int cols = 80, int rows = 24, QObject *parent = nullptr);

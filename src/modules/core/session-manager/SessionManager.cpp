@@ -37,13 +37,16 @@ void SessionManager::createSession(const QString &protocolId, const QVariantMap 
     }
 
     m_sessionList.append(session);
-    setActiveSession(session);
 
     connect(session, &ISession::errorOccurred, this, &SessionManager::notifyError);
     session->connectSession();
 
+    // IMPORTANT: Emit sessionsChanged FIRST so QML updates the list,
+    // then set active session so QML can find it in the updated list
     emit sessionsChanged();
     emit sessionCreated(session);
+    
+    setActiveSession(session);
 }
 
 void SessionManager::closeSession(const QString &sessionId)
@@ -75,11 +78,7 @@ QVariantList SessionManager::sessions() const
 {
     QVariantList list;
     for (auto* session : m_sessionList) {
-        QVariantMap map;
-        map["id"] = session->sessionId();
-        map["name"] = session->sessionName();
-        map["state"] = static_cast<int>(session->state());
-        list.append(map);
+        list.append(QVariant::fromValue(session));
     }
     return list;
 }

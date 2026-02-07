@@ -1,10 +1,10 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 
 Button {
     id: control
-    implicitWidth: Resp.width(120)
-    implicitHeight: Resp.height(40)
+    implicitWidth: 120
+    implicitHeight: 40
 
     property bool primary: true
 

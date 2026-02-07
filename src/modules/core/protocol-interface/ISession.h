@@ -2,11 +2,21 @@
 #define ISESSION_H
 
 #include <QObject>
-#include <QString>
+#include <QPointer>
+#include <QQmlEngine>
+
+#include <terminal-engine/TerminalBuffer.h>
 
 class ISession : public QObject
 {
     Q_OBJECT
+    QML_UNCREATABLE("ISession is an abstract interface")
+
+    Q_PROPERTY(QString id READ sessionId CONSTANT)
+    Q_PROPERTY(QString sessionId READ sessionId CONSTANT)
+    Q_PROPERTY(QString name READ sessionName CONSTANT)
+    Q_PROPERTY(State state READ state NOTIFY stateChanged)
+    Q_PROPERTY(TerminalBuffer* buffer READ buffer CONSTANT)
 
 public:
     explicit ISession(QObject *parent = nullptr) : QObject(parent) {}
@@ -22,6 +32,7 @@ public:
         Connected,
         Error
     };
+    Q_ENUM(State)
 
     ///////////////////////////////
     /// === CORE INTERFACE ===  ///
@@ -30,6 +41,7 @@ public:
     virtual QString sessionId() const = 0;
     virtual QString sessionName() const = 0;
     virtual State state() const = 0;
+    virtual TerminalBuffer* buffer() const { return nullptr; }
 
     Q_INVOKABLE virtual void connectSession() = 0;
     Q_INVOKABLE virtual void disconnectSession() = 0;

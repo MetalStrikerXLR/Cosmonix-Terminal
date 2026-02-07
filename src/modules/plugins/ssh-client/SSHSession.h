@@ -17,8 +17,6 @@ class SSHSession : public ISession
 {
     Q_OBJECT
 
-    Q_PROPERTY(TerminalBuffer* buffer READ buffer CONSTANT)
-
 public:
     explicit SSHSession(const QVariantMap &config, QObject *parent = nullptr);
     ~SSHSession();
@@ -32,7 +30,7 @@ public:
     void writeData(const QByteArray &data) override;
 
     // External objects
-    TerminalBuffer* buffer() const;
+    TerminalBuffer* buffer() const override;
 
 private:
     void runConnect();

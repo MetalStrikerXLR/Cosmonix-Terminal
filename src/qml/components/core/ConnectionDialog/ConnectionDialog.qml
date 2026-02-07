@@ -1,7 +1,9 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Controls
+import QtQuick.Controls.Material
 
+import Cosmonix.Assets
 import Cosmonix.Components
 import Cosmonix.Modules.Core
 
@@ -9,8 +11,8 @@ Popup {
     id: root
     x: (parent.width - width) / 2
     y: (parent.height - height) / 2
-    width: Resp.width(400)
-    height: content.implicitHeight + Resp.height(40)
+    width: 400
+    height: content.implicitHeight + 40
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -35,15 +37,15 @@ Popup {
     ColumnLayout {
         id: content
         anchors.fill: parent
-        anchors.margins: Resp.avg(20)
-        spacing: Resp.height(16)
+        anchors.margins: 20
+        spacing: 16
 
         Text {
             text: "New SSH Connection"
             color: Theme.colorBackground.contrast
-            font.pixelSize: Resp.avg(20)
+            font.pixelSize: 20
             font.bold: true
-            Layout.bottomMargin: Resp.height(10)
+            Layout.bottomMargin: 10
         }
 
         CInput {
@@ -55,7 +57,7 @@ Popup {
         }
 
         RowLayout {
-            spacing: Resp.width(10)
+            spacing: 10
             CInput {
                 id: hostInput
                 label: "Host"
@@ -68,7 +70,7 @@ Popup {
                 id: portInput
                 label: "Port"
                 text: "22"
-                implicitWidth: Resp.width(80)
+                implicitWidth: 80
                 KeyNavigation.tab: userInput.inputItem
             }
         }
@@ -92,9 +94,9 @@ Popup {
         }
 
         RowLayout {
-            Layout.topMargin: Resp.height(10)
+            Layout.topMargin: 10
             Layout.fillWidth: true
-            spacing: Resp.width(10)
+            spacing: 10
 
             Item {
                 Layout.fillWidth: true

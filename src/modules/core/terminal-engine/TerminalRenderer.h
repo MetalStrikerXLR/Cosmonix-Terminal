@@ -6,10 +6,10 @@
 #include <QQmlEngine>
 #include <QTimer>
 #include <QFont>
-
-#include <terminal-engine/TerminalBuffer.h>
 #include <QRegularExpression>
 #include <QElapsedTimer>
+
+#include <terminal-engine/TerminalBuffer.h>
 
 class TerminalRenderer : public QQuickPaintedItem
 {

@@ -2,16 +2,20 @@
 set(QML_MODULES
     main.qml
     screens/ScreenHome.qml
+    screens/ScreenTerminal.qml
     components/core/Toaster/Toast.qml
     components/core/CInput.qml
     components/core/CButton.qml
     components/core/CScrollBar.qml
     components/core/ConnectionDialog/ConnectionDialog.qml
+    components/layout/NavigationRail.qml
+    components/layout/SidePanel.qml
+    components/layout/ProtocolRail.qml
+    components/layout/ProtocolView.qml
 )
 
 set(SINGLETON_QML_MODULES
     components/core/Permissions/Permissions.qml
-    components/core/ResponsiveHandler/ResponsiveHandler.qml
     components/core/Toaster/ToastManager.qml
     components/core/NavigationManager/NavigationManager.qml
     components/core/ThemeProvider/ThemeProvider.qml
@@ -19,7 +23,6 @@ set(SINGLETON_QML_MODULES
 set_source_files_properties(${SINGLETON_QML_MODULES} PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 # Set TypeNames for singletons
-set_source_files_properties(components/core/ResponsiveHandler/ResponsiveHandler.qml PROPERTIES QT_QML_SOURCE_TYPENAME Resp)
 set_source_files_properties(components/core/Toaster/ToastManager.qml PROPERTIES QT_QML_SOURCE_TYPENAME Toaster)
 set_source_files_properties(components/core/ThemeProvider/ThemeProvider.qml PROPERTIES QT_QML_SOURCE_TYPENAME Theme)
 
