@@ -229,6 +229,12 @@ Rectangle {
                         buffer: SessionManager.activeSession ? SessionManager.activeSession.buffer : null
                         active: true
 
+                        onBufferChanged: {
+                            if (buffer) {
+                                forceActiveFocus();
+                            }
+                        }
+
                         onSendData: data => {
                             if (SessionManager.activeSession) {
                                 SessionManager.activeSession.writeData(data);
