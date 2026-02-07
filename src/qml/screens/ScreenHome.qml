@@ -200,27 +200,73 @@ Rectangle {
                     }
                 }
 
-                // Terminal View
-                TerminalRenderer {
-                    id: terminal
+                // Terminal View Container
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    buffer: SessionManager.activeSession ? SessionManager.activeSession.buffer : null
-                    active: true
+                    spacing: 0
 
-                    onSendData: data => {
-                        if (SessionManager.activeSession) {
-                            SessionManager.activeSession.writeData(data);
+                    TerminalRenderer {
+                        id: terminal
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        buffer: SessionManager.activeSession ? SessionManager.activeSession.buffer : null
+                        active: true
+
+                        onSendData: data => {
+                            if (SessionManager.activeSession) {
+                                SessionManager.activeSession.writeData(data);
+                            }
+                        }
+
+                        // Focus border
+                        Rectangle {
+                            anchors.fill: parent
+                            color: "transparent"
+                            border.color: terminal.activeFocus ? Theme.colorPrimary.light : "transparent"
+                            border.width: 1
+                            opacity: 0.3
                         }
                     }
 
-                    // Focus border
+                    // Professional Scrollbar
                     Rectangle {
-                        anchors.fill: parent
-                        color: "transparent"
-                        border.color: terminal.activeFocus ? Theme.colorPrimary.light : "transparent"
-                        border.width: 1
-                        opacity: 0.3
+                        id: scrollBarContainer
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 12
+                        color: Theme.colorBackground.dark
+                        visible: terminal.scrollback > 0
+
+                        Rectangle {
+                            id: scrollThumb
+                            width: 6
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            radius: 3
+                            color: Theme.colorSurface.border
+                            opacity: scrollMouse.hovered ? 0.8 : 0.4
+
+                            // Calculate thumb position and height
+                            height: Math.max(20, (terminal.height / (terminal.scrollback + terminal.height / 20)) * terminal.height)
+                            y: {
+                                if (terminal.scrollback === 0)
+                                    return 0;
+                                let ratio = terminal.scrollOffset / terminal.scrollback;
+                                return (parent.height - height) * (1.0 - ratio);
+                            }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 150
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: scrollMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            // Drag logic could be added here if needed, but wheel is primary for now
+                        }
                     }
                 }
             }

@@ -9,7 +9,10 @@ Item {
     property alias text: input.text
     property alias placeholder: placeholderText.text
     property alias label: labelText.text
+    property alias inputItem: input
     property bool isPassword: false
+
+    signal accepted
 
     Column {
         anchors.fill: parent
@@ -40,6 +43,10 @@ Item {
                 echoMode: root.isPassword ? TextInput.Password : TextInput.Normal
                 selectByMouse: true
                 selectionColor: Theme.colorPrimary.dark
+                onAccepted: root.accepted()
+
+                // Allow Tab focus
+                activeFocusOnTab: true
 
                 Text {
                     id: placeholderText

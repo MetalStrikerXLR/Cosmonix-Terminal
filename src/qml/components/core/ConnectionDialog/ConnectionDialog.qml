@@ -51,6 +51,7 @@ Popup {
             label: "Session Name"
             placeholder: "e.g. My Server"
             Layout.fillWidth: true
+            KeyNavigation.tab: hostInput.inputItem
         }
 
         RowLayout {
@@ -58,14 +59,17 @@ Popup {
             CInput {
                 id: hostInput
                 label: "Host"
+                text: "127.0.0.1"
                 placeholder: "127.0.0.1"
                 Layout.fillWidth: true
+                KeyNavigation.tab: portInput.inputItem
             }
             CInput {
                 id: portInput
                 label: "Port"
                 text: "22"
                 implicitWidth: Resp.width(80)
+                KeyNavigation.tab: userInput.inputItem
             }
         }
 
@@ -74,6 +78,7 @@ Popup {
             label: "Username"
             placeholder: "root"
             Layout.fillWidth: true
+            KeyNavigation.tab: passInput.inputItem
         }
 
         CInput {
@@ -82,6 +87,8 @@ Popup {
             placeholder: "••••••••"
             isPassword: true
             Layout.fillWidth: true
+            KeyNavigation.tab: connectBtn
+            onAccepted: connectBtn.clicked()
         }
 
         RowLayout {
@@ -100,14 +107,15 @@ Popup {
             }
 
             CButton {
+                id: connectBtn
                 text: "Connect"
-                enabled: hostInput.text.length > 0 && userInput.text.length > 0
+                enabled: hostInput.text.length > 0 && (userInput.text.length > 0 || userInput.placeholder.length > 0)
                 onClicked: {
                     SessionManager.createSession("ssh", {
-                        "name": nameInput.text || hostInput.text,
-                        "host": hostInput.text,
-                        "port": parseInt(portInput.text),
-                        "user": userInput.text,
+                        "name": nameInput.text || hostInput.text || "Local Server",
+                        "host": hostInput.text || "127.0.0.1",
+                        "port": parseInt(portInput.text) || 22,
+                        "user": userInput.text || "root",
                         "password": passInput.text
                     });
                     root.close();
@@ -115,6 +123,8 @@ Popup {
             }
         }
     }
+
+    onOpened: hostInput.inputItem.forceActiveFocus()
 
     enter: Transition {
         NumberAnimation {

@@ -35,15 +35,23 @@ public:
     void newLine();
     void backspace();
     void clear();
+    void eraseLine(int mode); // 0: end, 1: start, 2: all
+    void eraseDisplay(int mode); // 0: end, 1: start, 2: all
     void resize(int cols, int rows);
     
     void setCursorPos(int x, int y);
     void moveCursor(int dx, int dy);
+
+    void beginBatchUpdate();
+    void endBatchUpdate();
     
     void setForeground(const QColor &color);
     void setBackground(const QColor &color);
     void setBold(bool bold);
     void resetAttributes();
+
+    void saveCursor();
+    void restoreCursor();
 
     int cols() const;
     int rows() const;
@@ -54,6 +62,13 @@ public:
 
     // Use these for safe access in the renderer
     QReadWriteLock* lock() const { return &m_lock; }
+    
+    // Performance: Unsafe versions to be called when lock is already held
+    int colsUnsafe() const { return m_cols; }
+    int rowsUnsafe() const { return m_rows; }
+    int cursorXUnsafe() const { return m_cursorX; }
+    int cursorYUnsafe() const { return m_cursorY; }
+
     const QVector<TerminalLine>& historyLines() const { return m_historyLines; }
     const QVector<TerminalLine>& visibleLines() const { return m_visibleLines; }
 
@@ -65,6 +80,8 @@ private:
     int m_rows;
     int m_cursorX;
     int m_cursorY;
+    int m_savedX = 0;
+    int m_savedY = 0;
     int m_scrollbackLimit = 1000;
 
     QVector<TerminalLine> m_historyLines; // The scrollback buffer
@@ -72,6 +89,7 @@ private:
     
     TerminalChar m_currentAttr;
     mutable QReadWriteLock m_lock;
+    bool m_batchMode = false;
 };
 
 #endif // TERMINAL_BUFFER_H

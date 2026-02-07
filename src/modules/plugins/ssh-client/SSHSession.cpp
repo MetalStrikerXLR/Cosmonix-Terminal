@@ -123,7 +123,10 @@ void SSHSession::runConnect()
         return;
     }
 
-    ssh_channel_request_pty(m_channel);
+    rc = ssh_channel_request_pty_size(m_channel, "xterm-256color", m_buffer->cols(), m_buffer->rows());
+    if (rc != SSH_OK) {
+        emit errorOccurred("Failed to request PTY");
+    }
     ssh_channel_request_shell(m_channel);
 
     m_state = State::Connected;

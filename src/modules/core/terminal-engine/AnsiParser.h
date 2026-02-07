@@ -23,9 +23,10 @@ private:
     void handleCSI(const QByteArray &params);
 
     TerminalBuffer *m_buffer;
-    QByteArray m_currentSequence;
     bool m_inEscape;
     bool m_inCSI;
+    bool m_inOSC;
+    QByteArray m_currentSequence;
 };
 
 #endif // ANSI_PARSER_H

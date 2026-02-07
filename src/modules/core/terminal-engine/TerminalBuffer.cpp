@@ -15,6 +15,9 @@ TerminalBuffer::TerminalBuffer(int cols, int rows, QObject *parent)
 
 void TerminalBuffer::insertChar(char32_t c)
 {
+    // Filter out non-printable characters that reach this point
+    if (c < 32 && c != 0) return;
+
     QWriteLocker locker(&m_lock);
     
     // Ensure we have enough visible lines
@@ -36,7 +39,8 @@ void TerminalBuffer::insertChar(char32_t c)
         locker.unlock();
         newLine();
     } else {
-        emit bufferChanged();
+        locker.unlock();
+        if (!m_batchMode) emit bufferChanged();
     }
 }
 
@@ -60,14 +64,16 @@ void TerminalBuffer::newLine()
     while (m_visibleLines.size() <= m_cursorY) {
         m_visibleLines.append(TerminalLine());
     }
-    emit bufferChanged();
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
 }
 
 void TerminalBuffer::backspace()
 {
     QWriteLocker locker(&m_lock);
     m_cursorX = qMax(0, m_cursorX - 1);
-    emit bufferChanged();
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
 }
 
 void TerminalBuffer::clear()
@@ -80,24 +86,64 @@ void TerminalBuffer::clear()
     }
     m_cursorX = 0;
     m_cursorY = 0;
-    emit bufferChanged();
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
+}
+
+void TerminalBuffer::eraseLine(int mode)
+{
+    QWriteLocker locker(&m_lock);
+    if (m_cursorY < 0 || m_cursorY >= m_visibleLines.size()) return;
+    auto &line = m_visibleLines[m_cursorY];
+    
+    int start = 0;
+    int end = m_cols;
+    
+    if (mode == 0) { // Cursor to end
+        start = m_cursorX;
+    } else if (mode == 1) { // Start to cursor
+        end = qMin(m_cursorX + 1, m_cols);
+    } // mode 2 is all (default)
+    
+    for (int i = start; i < end; ++i) {
+        if (i < line.chars.size()) {
+            line.chars[i] = TerminalChar();
+        }
+    }
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
+}
+
+void TerminalBuffer::eraseDisplay(int mode)
+{
+    QWriteLocker locker(&m_lock);
+    if (mode == 2) {
+        m_visibleLines.clear();
+        for (int i = 0; i < m_rows; ++i) m_visibleLines.append(TerminalLine());
+        m_cursorX = 0;
+        m_cursorY = 0;
+    }
+    // TODO: implement mode 0 (cursor to end) and 1 (start to cursor) if needed
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
 }
 
 void TerminalBuffer::resize(int cols, int rows)
 {
     QWriteLocker locker(&m_lock);
-    if (cols == m_cols && rows == m_rows) return;
+    int safeCols = qMax(1, cols);
+    int safeRows = qMax(1, rows);
 
-    m_cols = cols;
-    m_rows = rows;
+    if (safeCols == m_cols && safeRows == m_rows) return;
+
+    m_cols = safeCols;
+    m_rows = safeRows;
 
     // Adjust visible lines
     while (m_visibleLines.size() < m_rows) {
         m_visibleLines.append(TerminalLine());
     }
     while (m_visibleLines.size() > m_rows) {
-        // If we shrink height, push bottom lines to history or just discard?
-        // Usually, terminals push top visible to history
         m_historyLines.append(m_visibleLines.takeFirst());
         if (m_historyLines.size() > m_scrollbackLimit) m_historyLines.removeFirst();
     }
@@ -105,7 +151,8 @@ void TerminalBuffer::resize(int cols, int rows)
     m_cursorX = qBound(0, m_cursorX, m_cols - 1);
     m_cursorY = qBound(0, m_cursorY, m_rows - 1);
     
-    emit bufferChanged();
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
 }
 
 void TerminalBuffer::setCursorPos(int x, int y)
@@ -113,12 +160,44 @@ void TerminalBuffer::setCursorPos(int x, int y)
     QWriteLocker locker(&m_lock);
     m_cursorX = qBound(0, x, m_cols - 1);
     m_cursorY = qBound(0, y, m_rows - 1);
-    emit bufferChanged();
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
+}
+
+void TerminalBuffer::saveCursor()
+{
+    QWriteLocker locker(&m_lock);
+    m_savedX = m_cursorX;
+    m_savedY = m_cursorY;
+}
+
+void TerminalBuffer::restoreCursor()
+{
+    QWriteLocker locker(&m_lock);
+    m_cursorX = qBound(0, m_savedX, m_cols - 1);
+    m_cursorY = qBound(0, m_savedY, m_rows - 1);
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
 }
 
 void TerminalBuffer::moveCursor(int dx, int dy)
 {
-    setCursorPos(m_cursorX + dx, m_cursorY + dy);
+    QWriteLocker locker(&m_lock);
+    m_cursorX = qBound(0, m_cursorX + dx, m_cols - 1);
+    m_cursorY = qBound(0, m_cursorY + dy, m_rows - 1);
+    locker.unlock();
+    if (!m_batchMode) emit bufferChanged();
+}
+
+void TerminalBuffer::beginBatchUpdate()
+{
+    m_batchMode = true;
+}
+
+void TerminalBuffer::endBatchUpdate()
+{
+    m_batchMode = false;
+    emit bufferChanged();
 }
 
 void TerminalBuffer::setForeground(const QColor &color)
