@@ -31,6 +31,13 @@ qt_add_qml_module(assets
         icons/actions/edit.svg
         icons/actions/new.svg
         icons/actions/refresh.svg
+        icons/actions/copy.svg
+        icons/actions/clear.svg
+        icons/actions/download.svg
+        icons/actions/export.svg
+        icons/actions/import.svg
+        icons/actions/paste.svg
+        icons/actions/select-all.svg
 
         icons/protocol/ssh.svg
         icons/protocol/serial.svg
