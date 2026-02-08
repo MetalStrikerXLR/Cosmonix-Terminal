@@ -64,20 +64,28 @@ Item {
 
         MenuItem {
             text: "Copy"
+            icon.source: "qrc:/Cosmonix/Assets/icons/actions/copy.svg"
+            icon.color: Theme.colorSurface.contrast
             onTriggered: terminal.copy()
             enabled: terminal.hasSelection
         }
         MenuItem {
             text: "Paste"
+            icon.source: "qrc:/Cosmonix/Assets/icons/actions/paste.svg"
+            icon.color: Theme.colorSurface.contrast
             onTriggered: terminal.paste()
         }
         MenuSeparator {}
         MenuItem {
             text: "Select All"
+            icon.source: "qrc:/Cosmonix/Assets/icons/actions/select-all.svg"
+            icon.color: Theme.colorSurface.contrast
             onTriggered: terminal.selectAll()
         }
         MenuItem {
             text: "Clear Terminal"
+            icon.source: "qrc:/Cosmonix/Assets/icons/actions/clear.svg"
+            icon.color: Theme.colorSurface.contrast
             onTriggered: terminal.clearTerminal()
         }
     }

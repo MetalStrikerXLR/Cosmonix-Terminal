@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import QtQuick.Controls.Material
 
 import Cosmonix.Assets
@@ -9,6 +8,16 @@ import Cosmonix.Modules.Core
 
 Rectangle {
     id: root
+
+    Connections {
+        target: SessionManager
+        function onSessionCreated(session) {
+            // Auto-show SFTP panel on first SSH session creation
+            if (session.protocol === "ssh" || session.sftpClient !== undefined) {
+                NavigationManager.activePanelIndex = NavigationManager.panelSFTP;
+            }
+        }
+    }
     width: NavigationManager.sidePanelVisible ? 300 : 0
     visible: width > 0
     clip: true
@@ -117,8 +126,9 @@ Rectangle {
             }
 
             // Index 2: SFTP
-            CenterPlaceholder {
-                text: "SFTP Browser"
+            SftpTreeView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
             }
         }
     }

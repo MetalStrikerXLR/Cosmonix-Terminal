@@ -28,10 +28,12 @@ public:
     
     Q_PROPERTY(QVariantList sessions READ sessions NOTIFY sessionsChanged FINAL)
     Q_PROPERTY(ISession* activeSession READ activeSession WRITE setActiveSession NOTIFY activeSessionChanged FINAL)
+    Q_PROPERTY(bool hasActiveSSHSession READ hasActiveSSHSession NOTIFY sessionsChanged FINAL)
 
     QVariantList sessions() const;
     ISession* activeSession() const;
     void setActiveSession(ISession* session);
+    bool hasActiveSSHSession() const;
 
 signals:
     void sessionsChanged();

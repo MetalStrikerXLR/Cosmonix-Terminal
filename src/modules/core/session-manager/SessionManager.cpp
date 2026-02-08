@@ -95,3 +95,14 @@ void SessionManager::setActiveSession(ISession* session)
         emit activeSessionChanged();
     }
 }
+
+bool SessionManager::hasActiveSSHSession() const
+{
+    for (ISession* session : m_sessionList) {
+        // Check if session has sftpClient property (indicates SSH session)
+        if (session && session->property("sftpClient").isValid()) {
+            return true;
+        }
+    }
+    return false;
+}

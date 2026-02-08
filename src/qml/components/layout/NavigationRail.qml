@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import QtQuick.Controls.Material
 
 import Cosmonix.Assets
@@ -59,6 +58,7 @@ Rectangle {
         NavigationItem {
             icon: "folder-network"
             label: "SFTP"
+            visible: SessionManager.hasActiveSSHSession
             active: NavigationManager.activePanelIndex === NavigationManager.panelSFTP && NavigationManager.sidePanelVisible
             onClicked: NavigationManager.showPanel(NavigationManager.panelSFTP)
         }

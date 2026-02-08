@@ -14,6 +14,7 @@ set(QML_MODULES
     components/layout/ProtocolRail.qml
     components/layout/ProtocolView.qml
     components/layout/SettingsPopup.qml
+    components/layout/SftpTreeView.qml
 )
 
 set(SINGLETON_QML_MODULES

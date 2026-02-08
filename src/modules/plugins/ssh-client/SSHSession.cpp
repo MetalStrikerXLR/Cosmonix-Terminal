@@ -17,6 +17,7 @@ SSHSession::SSHSession(const QVariantMap &config, QObject *parent)
     
     m_buffer = new TerminalBuffer(80, 24, this);
     m_parser = new AnsiParser(m_buffer, this);
+    m_sftpClient = new SftpClient(&m_sshMutex, this);
 }
 
 SSHSession::~SSHSession()
@@ -128,6 +129,8 @@ void SSHSession::runConnect()
         emit errorOccurred("Failed to request PTY");
     }
     ssh_channel_request_shell(m_channel);
+    
+    m_sftpClient->setSshSession(m_ssh);
 
     m_state = State::Connected;
     emit stateChanged(m_state);

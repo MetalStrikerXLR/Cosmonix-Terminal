@@ -12,10 +12,12 @@
 
 #include <libssh/libssh.h>
 #include <QMutex>
+#include "SftpClient.h"
 
 class SSHSession : public ISession
 {
     Q_OBJECT
+    Q_PROPERTY(SftpClient* sftpClient READ sftpClient CONSTANT)
 
 public:
     explicit SSHSession(const QVariantMap &config, QObject *parent = nullptr);
@@ -31,6 +33,7 @@ public:
 
     // External objects
     TerminalBuffer* buffer() const override;
+    SftpClient* sftpClient() const { return m_sftpClient; }
 
 private:
     void runConnect();
@@ -54,6 +57,7 @@ private:
     // Engine
     TerminalBuffer *m_buffer;
     AnsiParser *m_parser;
+    SftpClient *m_sftpClient;
     QMutex m_sshMutex;
 };
 
