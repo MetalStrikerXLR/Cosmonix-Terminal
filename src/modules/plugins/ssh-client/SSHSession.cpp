@@ -45,6 +45,11 @@ void SSHSession::disconnectSession()
 {
     m_stopFlag = true;
     
+    // Explicitly clean up SFTP session before closing SSH session
+    if (m_sftpClient) {
+        m_sftpClient->setSshSession(nullptr);
+    }
+    
     if (m_channel) {
         QMutexLocker locker(&m_sshMutex);
         ssh_channel_close(m_channel);

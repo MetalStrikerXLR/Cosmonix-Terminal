@@ -16,6 +16,12 @@ Item {
 
     property var session: SessionManager.activeSession
     property bool isActive: root.session && root.session.sftpClient !== undefined && root.session.sftpClient !== null
+    property string selectedPath: ""
+
+    SftpTransferModel {
+        id: transferModel
+        client: root.isActive ? root.session.sftpClient : null
+    }
 
     Connections {
         target: root.isActive ? root.session.sftpClient : null
@@ -24,6 +30,11 @@ Item {
             overwriteDialog.remotePath = remotePath;
             overwriteDialog.open();
         }
+        function onOperationFinished(description, success, error) {
+            if (success && (description.indexOf("Uploading") !== -1 || description.indexOf("Deleting") !== -1 || description.indexOf("Creating") !== -1)) {
+                sftpModel.refresh();
+            }
+        }
     }
 
     ColumnLayout {
@@ -31,59 +42,23 @@ Item {
         spacing: 0
         visible: root.isActive
 
-        //--- Tool Bar ---//
+        //--- Toolbar ---//
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 36
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-            Layout.topMargin: 4
-            spacing: 8
+            Layout.preferredHeight: 32
+            spacing: 4
 
-            Rectangle {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                radius: 4
-                color: upMouseArea.containsMouse ? Theme.colorSurface.light : "transparent"
-                opacity: sftpModel.currentPath !== "/" ? 1.0 : 0.4
-
-                CIcon {
-                    anchors.centerIn: parent
-                    source: "qrc:/Cosmonix/Assets/icons/actions/arrow-up.svg"
-                    width: 16
-                    height: 16
-                    color: Theme.colorSurface.contrast
-                }
-
-                MouseArea {
-                    id: upMouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    enabled: sftpModel.currentPath !== "/"
-                    onClicked: sftpModel.navigateUp()
-                }
+            ToolbarButton {
+                iconSource: "qrc:/Cosmonix/Assets/icons/actions/back.svg"
+                tooltipText: "Up"
+                enabled: sftpModel.currentPath !== "/"
+                onClicked: sftpModel.navigateUp()
             }
 
-            Rectangle {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                radius: 4
-                color: refreshMouseArea.containsMouse ? Theme.colorSurface.light : "transparent"
-
-                CIcon {
-                    anchors.centerIn: parent
-                    source: "qrc:/Cosmonix/Assets/icons/actions/refresh.svg"
-                    width: 16
-                    height: 16
-                    color: Theme.colorSurface.contrast
-                }
-
-                MouseArea {
-                    id: refreshMouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: sftpModel.refresh()
-                }
+            ToolbarButton {
+                iconSource: "qrc:/Cosmonix/Assets/icons/actions/refresh.svg"
+                tooltipText: "Refresh"
+                onClicked: sftpModel.refresh()
             }
 
             Item {
@@ -137,8 +112,23 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: mouseArea.containsMouse ? Theme.colorSurface.border : "transparent"
+                    color: {
+                        if (dragArea.containsDrag)
+                            return Theme.colorPrimary.light;
+                        if (root.selectedPath === delegateRoot.model.path)
+                            return Theme.colorSurface.border;
+                        if (itemMouseArea.containsMouse)
+                            return Theme.colorSurface.light;
+                        return "transparent";
+                    }
+                    opacity: dragArea.containsDrag ? 0.3 : 1.0
                     radius: 4
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 100
+                        }
+                    }
                 }
 
                 RowLayout {
@@ -187,11 +177,12 @@ Item {
                 }
 
                 MouseArea {
-                    id: mouseArea
+                    id: itemMouseArea
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: mouse => {
+                        root.selectedPath = delegateRoot.model.path;
                         if (mouse.button === Qt.RightButton && delegateRoot.model.name !== "..") {
                             contextMenu.currentPath = delegateRoot.model.path;
                             contextMenu.currentIsDir = delegateRoot.model.isDir;
@@ -210,6 +201,7 @@ Item {
                 }
 
                 DropArea {
+                    id: dragArea
                     anchors.fill: parent
                     enabled: delegateRoot.model.isDir && delegateRoot.model.name !== ".."
                     onDropped: drop => {
@@ -228,12 +220,232 @@ Item {
                 }
             }
 
+            // ScrollBar
+            ScrollBar.vertical: ScrollBar {
+                id: scrollBar
+                policy: ScrollBar.AsNeeded
+                active: listView.moving || listView.flicking || mouseOverScrollBar.containsMouse
+            }
+
+            MouseArea {
+                id: mouseOverScrollBar
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 12
+                hoverEnabled: true
+            }
+
+            // Drop Area for empty space
+            DropArea {
+                anchors.fill: parent
+                z: -1
+                onDropped: drop => {
+                    if (drop.hasUrls) {
+                        for (var i = 0; i < drop.urls.length; i++) {
+                            var localPath = drop.urls[i].toString().replace("file://", "");
+                            if (Qt.platform.os === "windows" && localPath.startsWith("/"))
+                                localPath = localPath.substring(1);
+
+                            var fileName = localPath.split('/').pop();
+                            var remoteTarget = sftpModel.currentPath;
+                            if (!remoteTarget.endsWith("/"))
+                                remoteTarget += "/";
+                            remoteTarget += fileName;
+                            sftpModel.client.uploadFile(localPath, remoteTarget);
+                        }
+                    }
+                }
+            }
+
             // Loading indicator
             BusyIndicator {
                 anchors.centerIn: parent
                 running: sftpModel.loading
                 visible: running
             }
+        }
+
+        //--- Transfer Drawer ---//
+        Rectangle {
+            id: transferDrawer
+            Layout.fillWidth: true
+            Layout.preferredHeight: expanded ? 200 : (transferModel.rowCount() > 0 ? 40 : 0)
+            color: Theme.colorBackground.dark
+            visible: transferModel.rowCount() > 0
+            clip: true
+
+            property bool expanded: false
+
+            Behavior on Layout.preferredHeight {
+                NumberAnimation {
+                    duration: 200
+                    easing.type: Easing.InOutQuad
+                }
+            }
+
+            // Top Header/Summary
+            Rectangle {
+                id: drawerHeader
+                width: parent.width
+                height: 40
+                color: Theme.colorSurface.dark
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 8
+
+                    Text {
+                        text: "Transfers (" + transferModel.rowCount() + ")"
+                        color: Theme.colorSurface.contrast
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    ToolbarButton {
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+                        iconSource: transferDrawer.expanded ? "qrc:/Cosmonix/Assets/icons/actions/arrow-down.svg" : "qrc:/Cosmonix/Assets/icons/actions/arrow-up.svg"
+                        onClicked: transferDrawer.expanded = !transferDrawer.expanded
+                    }
+
+                    ToolbarButton {
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+                        iconSource: "qrc:/Cosmonix/Assets/icons/actions/close.svg"
+                        visible: !hasActiveTransfers()
+                        onClicked: {
+                            transferModel.clearFinished();
+                            transferDrawer.expanded = false;
+                        }
+
+                        function hasActiveTransfers() {
+                            for (var i = 0; i < transferModel.rowCount(); i++) {
+                                var status = transferModel.data(transferModel.index(i, 0), transferModel.StatusRole);
+                                if (status === "transferring" || status === "queuing")
+                                    return true;
+                            }
+                            return false;
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: transferDrawer.expanded = !transferDrawer.expanded
+                }
+            }
+
+            // Detailed List
+            ListView {
+                anchors.top: drawerHeader.bottom
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                model: transferModel
+                clip: true
+
+                delegate: Item {
+                    id: delegateRootTransfer
+                    width: parent.width
+                    height: 50
+                    required property var model
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 2
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: delegateRootTransfer.model.fileName
+                                color: Theme.colorSurface.contrast
+                                font.pixelSize: 11
+                                Layout.fillWidth: true
+                                elide: Text.ElideMiddle
+                            }
+                            CIcon {
+                                source: "qrc:/Cosmonix/Assets/icons/actions/check.svg"
+                                visible: delegateRootTransfer.model.status === "completed"
+                                width: 14
+                                height: 14
+                                color: Theme.colorSuccess.light
+                            }
+                            CIcon {
+                                source: "qrc:/Cosmonix/Assets/icons/actions/close.svg"
+                                visible: delegateRootTransfer.model.status === "error"
+                                width: 14
+                                height: 14
+                                color: Theme.colorError.light
+                            }
+                        }
+
+                        ProgressBar {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 4
+                            value: delegateRootTransfer.model.totalSize > 0 ? delegateRootTransfer.model.progress / delegateRootTransfer.model.totalSize : 0
+                            visible: delegateRootTransfer.model.status === "transferring" || delegateRootTransfer.model.status === "queuing"
+                            Material.accent: Theme.colorPrimary.light
+                        }
+
+                        Text {
+                            text: delegateRootTransfer.model.status === "error" ? delegateRootTransfer.model.error : (delegateRootTransfer.model.status === "completed" ? "Done" : (delegateRootTransfer.model.isUpload ? "Uploading..." : "Downloading..."))
+                            color: delegateRootTransfer.model.status === "error" ? Theme.colorError.light : Theme.colorSurface.contrast
+                            font.pixelSize: 9
+                            opacity: 0.7
+                        }
+                    }
+                }
+
+                ScrollBar.vertical: ScrollBar {
+                    policy: ScrollBar.AsNeeded
+                }
+            }
+        }
+    }
+
+    component ToolbarButton: Rectangle {
+        id: btn
+        property string iconSource: ""
+        property string tooltipText: ""
+        signal clicked
+
+        Layout.preferredWidth: 32
+        Layout.preferredHeight: 32
+        radius: 6 // Matching rounded aesthetic
+        color: toolbarBtnMouseArea.containsMouse ? Theme.colorSurface.light : "transparent"
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 150
+            }
+        }
+
+        CIcon {
+            anchors.centerIn: parent
+            source: btn.iconSource
+            width: 18
+            height: 18
+            color: Theme.colorSurface.contrast
+            opacity: btn.enabled ? (toolbarBtnMouseArea.containsMouse ? 1.0 : 0.7) : 0.3
+        }
+
+        MouseArea {
+            id: toolbarBtnMouseArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: btn.clicked()
+
+            ToolTip.visible: toolbarBtnMouseArea.containsMouse && btn.tooltipText !== ""
+            ToolTip.text: btn.tooltipText
+            ToolTip.delay: 500
         }
     }
 

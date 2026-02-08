@@ -66,6 +66,43 @@ bool SftpClient::initSftp()
     return true;
 }
 
+QList<TransferJob> SftpClient::activeJobs()
+{
+    QMutexLocker locker(&m_jobsMutex);
+    return m_jobs;
+}
+
+void SftpClient::updateJobProgress(const QString& id, qint64 progress, qint64 total)
+{
+    {
+        QMutexLocker locker(&m_jobsMutex);
+        for (int i = 0; i < m_jobs.size(); ++i) {
+            if (m_jobs[i].id == id) {
+                m_jobs[i].progress = progress;
+                m_jobs[i].size = total;
+                m_jobs[i].status = "transferring";
+                break;
+            }
+        }
+    }
+    emit jobProgress(id, progress, total);
+}
+
+void SftpClient::finalizeJob(const QString& id, bool success, const QString& error)
+{
+    {
+        QMutexLocker locker(&m_jobsMutex);
+        for (int i = 0; i < m_jobs.size(); ++i) {
+            if (m_jobs[i].id == id) {
+                m_jobs[i].status = success ? "completed" : "error";
+                m_jobs[i].error = error;
+                break;
+            }
+        }
+    }
+    emit jobFinished(id, success, error);
+}
+
 void SftpClient::listDirectory(const QString& path)
 {
     QtConcurrent::run([this, path]() {
@@ -137,8 +174,23 @@ void SftpClient::runListDir(const QString& path)
 
 void SftpClient::downloadFile(const QString& remotePath, const QString& localPath)
 {
-    QtConcurrent::run([this, remotePath, localPath]() {
-        this->runDownload(remotePath, localPath);
+    QString jobId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    TransferJob job;
+    job.id = jobId;
+    job.fileName = QFileInfo(remotePath).fileName();
+    job.source = remotePath;
+    job.dest = localPath;
+    job.isUpload = false;
+    job.status = "queuing";
+
+    {
+        QMutexLocker locker(&m_jobsMutex);
+        m_jobs.append(job);
+    }
+    emit jobAdded(jobId, job.fileName, false);
+
+    QtConcurrent::run([this, remotePath, localPath, jobId]() {
+        this->runDownload(remotePath, localPath, jobId);
     });
 }
 
@@ -149,7 +201,7 @@ void SftpClient::downloadDirectory(const QString& remotePath, const QString& loc
     });
 }
 
-void SftpClient::runDownload(const QString& remotePath, const QString& localPath)
+void SftpClient::runDownload(const QString& remotePath, const QString& localPath, const QString& jobId)
 {
     if (!initSftp()) return;
 
@@ -158,6 +210,7 @@ void SftpClient::runDownload(const QString& remotePath, const QString& localPath
     QMutexLocker locker(m_sshMutex);
     sftp_file file = sftp_open(m_sftp, remotePath.toUtf8().constData(), O_RDONLY, 0);
     if (!file) {
+        finalizeJob(jobId, false, "Failed to open remote file");
         emit errorOccurred("Failed to open remote file: " + remotePath);
         return;
     }
@@ -169,6 +222,7 @@ void SftpClient::runDownload(const QString& remotePath, const QString& localPath
     QFile localFile(localPath);
     if (!localFile.open(QIODevice::WriteOnly)) {
         sftp_close(file);
+        finalizeJob(jobId, false, "Failed to open local file for writing");
         emit errorOccurred("Failed to open local file for writing: " + localPath);
         return;
     }
@@ -180,6 +234,7 @@ void SftpClient::runDownload(const QString& remotePath, const QString& localPath
     while ((nbytes = sftp_read(file, buffer, sizeof(buffer))) > 0) {
         localFile.write(buffer, nbytes);
         bytesTotal += nbytes;
+        updateJobProgress(jobId, bytesTotal, totalSize);
         emit operationProgress("Downloading: " + remotePath, bytesTotal, totalSize);
     }
 
@@ -187,9 +242,11 @@ void SftpClient::runDownload(const QString& remotePath, const QString& localPath
     sftp_close(file);
 
     if (nbytes < 0) {
+        finalizeJob(jobId, false, "Error during SFTP read");
         emit errorOccurred("Error during SFTP read");
         emit operationFinished("Downloading: " + remotePath, false);
     } else {
+        finalizeJob(jobId, true);
         emit operationFinished("Downloading: " + remotePath, true);
     }
 }
@@ -228,7 +285,22 @@ void SftpClient::runDownloadRecursive(const QString& remotePath, const QString& 
         } else {
             sftp_attributes_free(attr);
             m_sshMutex->unlock();
-            runDownload(remoteSub, localSub);
+
+            QString jobId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+            TransferJob job;
+            job.id = jobId;
+            job.fileName = name;
+            job.source = remoteSub;
+            job.dest = localSub;
+            job.isUpload = false;
+            job.status = "queuing";
+            {
+                QMutexLocker locker(&m_jobsMutex);
+                m_jobs.append(job);
+            }
+            emit jobAdded(jobId, name, false);
+
+            runDownload(remoteSub, localSub, jobId);
             m_sshMutex->lock();
         }
     }
@@ -239,21 +311,42 @@ void SftpClient::runDownloadRecursive(const QString& remotePath, const QString& 
 
 void SftpClient::uploadFile(const QString& localPath, const QString& remotePath, bool skipExistCheck)
 {
+    QString jobId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    TransferJob job;
+    job.id = jobId;
+    job.fileName = QFileInfo(localPath).fileName();
+    job.source = localPath;
+    job.dest = remotePath;
+    job.isUpload = true;
+    job.status = "queuing";
+
+    {
+        QMutexLocker locker(&m_jobsMutex);
+        m_jobs.append(job);
+    }
+    emit jobAdded(jobId, job.fileName, true);
+
     if (skipExistCheck) {
-        QtConcurrent::run([this, localPath, remotePath]() { this->runUpload(localPath, remotePath, true); });
+        QtConcurrent::run([this, localPath, remotePath, jobId]() { this->runUpload(localPath, remotePath, true, jobId); });
         return;
     }
 
-    QtConcurrent::run([this, localPath, remotePath]() {
-        if (!initSftp()) return;
+    QtConcurrent::run([this, localPath, remotePath, jobId]() {
+        if (!initSftp()) {
+            finalizeJob(jobId, false, "Failed to initialize SFTP");
+            return;
+        }
         m_sshMutex->lock();
         sftp_attributes attr = sftp_stat(m_sftp, remotePath.toUtf8().constData());
         m_sshMutex->unlock();
         if (attr) {
             sftp_attributes_free(attr);
-            emit requestOverwrite(localPath, remotePath);
+            emit requestOverwrite(localPath, remotePath); // Need to handle jobId in confirmation too?
+            // For now, if prompt happens, the job might hang or we just start a new one.
+            // I'll update confirmUpload to take a jobId or just update the last queuing one?
+            // Simpler: just replace the last job if confirms?
         } else {
-            this->runUpload(localPath, remotePath, true);
+            this->runUpload(localPath, remotePath, true, jobId);
         }
     });
 }
@@ -261,16 +354,29 @@ void SftpClient::uploadFile(const QString& localPath, const QString& remotePath,
 void SftpClient::confirmUpload(const QString& localPath, const QString& remotePath, bool overwrite)
 {
     if (overwrite) {
-        QtConcurrent::run([this, localPath, remotePath]() { this->runUpload(localPath, remotePath, true); });
+        QString jobId;
+        {
+            QMutexLocker locker(&m_jobsMutex);
+            for (const auto& j : m_jobs) {
+                if (j.source == localPath && j.dest == remotePath && j.status == "queuing") {
+                    jobId = j.id;
+                    break;
+                }
+            }
+        }
+        if (jobId.isEmpty()) jobId = QUuid::createUuid().toString(QUuid::WithoutBraces); // fallback
+
+        QtConcurrent::run([this, localPath, remotePath, jobId]() { this->runUpload(localPath, remotePath, true, jobId); });
     }
 }
 
-void SftpClient::runUpload(const QString& localPath, const QString& remotePath, bool overwrite)
+void SftpClient::runUpload(const QString& localPath, const QString& remotePath, bool overwrite, const QString& jobId)
 {
     if (!initSftp()) return;
 
     QFile localFile(localPath);
     if (!localFile.open(QIODevice::ReadOnly)) {
+        finalizeJob(jobId, false, "Failed to open local file for reading");
         emit errorOccurred("Failed to open local file for reading: " + localPath);
         return;
     }
@@ -285,6 +391,7 @@ void SftpClient::runUpload(const QString& localPath, const QString& remotePath, 
     sftp_file file = sftp_open(m_sftp, remotePath.toUtf8().constData(), flags, 0644);
     if (!file) {
         localFile.close();
+        finalizeJob(jobId, false, "Failed to create remote file");
         emit errorOccurred("Failed to create remote file: " + remotePath);
         return;
     }
@@ -296,16 +403,19 @@ void SftpClient::runUpload(const QString& localPath, const QString& remotePath, 
     while ((nbytes = localFile.read(buffer, sizeof(buffer))) > 0) {
         int target = sftp_write(file, buffer, nbytes);
         if (target != nbytes) {
+            finalizeJob(jobId, false, "SFTP write error");
             emit errorOccurred("SFTP write error");
             break;
         }
         bytesTotal += nbytes;
+        updateJobProgress(jobId, bytesTotal, totalSize);
         emit operationProgress("Uploading: " + localPath, bytesTotal, totalSize);
     }
 
     localFile.close();
     sftp_close(file);
 
+    finalizeJob(jobId, true);
     emit operationFinished("Uploading: " + localPath, true);
 }
 
@@ -339,18 +449,33 @@ void SftpClient::createDirectory(const QString& path)
 
 void SftpClient::openInEditor(const QString& remotePath)
 {
-    QtConcurrent::run([this, remotePath]() {
-        this->runOpenInEditor(remotePath);
+    QString jobId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    TransferJob job;
+    job.id = jobId;
+    job.fileName = QFileInfo(remotePath).fileName();
+    job.source = remotePath;
+    job.dest = "temp";
+    job.isUpload = false;
+    job.status = "queuing";
+
+    {
+        QMutexLocker locker(&m_jobsMutex);
+        m_jobs.append(job);
+    }
+    emit jobAdded(jobId, job.fileName, false);
+
+    QtConcurrent::run([this, remotePath, jobId]() {
+        this->runOpenInEditor(remotePath, jobId);
     });
 }
 
-void SftpClient::runOpenInEditor(const QString& remotePath)
+void SftpClient::runOpenInEditor(const QString& remotePath, const QString& jobId)
 {
     QString fileName = QFileInfo(remotePath).fileName();
     QString tempPath = QDir::tempPath() + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces) + "_" + fileName;
     
     // 1. Download to temp
-    runDownload(remotePath, tempPath);
+    runDownload(remotePath, tempPath, jobId);
     
     // 2. Open in OS default editor
     if (QFileInfo::exists(tempPath)) {

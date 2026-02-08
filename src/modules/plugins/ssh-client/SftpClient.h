@@ -8,7 +8,19 @@
 #include <libssh/libssh.h>
 #include <libssh/sftp.h>
 #include <QFileSystemWatcher>
-#include <QMap>
+#include <QUuid>
+
+struct TransferJob {
+    QString id;
+    QString fileName;
+    QString source;
+    QString dest;
+    qint64 size = 0;
+    qint64 progress = 0;
+    QString status; // "queuing", "transferring", "completed", "error"
+    bool isUpload = true;
+    QString error;
+};
 
 class SftpClient : public QObject
 {
@@ -37,6 +49,8 @@ public:
     Q_PROPERTY(bool ready READ ready NOTIFY readyChanged)
     bool ready() const { return m_ssh != nullptr; }
 
+    QList<TransferJob> activeJobs();
+
 signals:
     void readyChanged();
     void directoryListed(const QString& path, const QVariantList& files);
@@ -46,14 +60,22 @@ signals:
     void errorOccurred(const QString& message);
     void requestOverwrite(const QString& localPath, const QString& remotePath);
 
+    // Job signals
+    void jobAdded(const QString& id, const QString& fileName, bool isUpload);
+    void jobProgress(const QString& id, qint64 progress, qint64 total);
+    void jobFinished(const QString& id, bool success, const QString& error = "");
+    void jobRemoved(const QString& id);
+
 private:
     void runListDir(const QString& path);
-    void runDownload(const QString& remotePath, const QString& localPath);
+    void runDownload(const QString& remotePath, const QString& localPath, const QString& jobId);
     void runDownloadRecursive(const QString& remotePath, const QString& localPath);
-    void runUpload(const QString& localPath, const QString& remotePath, bool overwrite);
-    void runOpenInEditor(const QString& remotePath);
+    void runUpload(const QString& localPath, const QString& remotePath, bool overwrite, const QString& jobId);
+    void runOpenInEditor(const QString& remotePath, const QString& jobId);
 
     bool initSftp();
+    void updateJobProgress(const QString& id, qint64 progress, qint64 total);
+    void finalizeJob(const QString& id, bool success, const QString& error = "");
 
     ssh_session m_ssh;
     sftp_session m_sftp;
@@ -61,6 +83,9 @@ private:
     
     QFileSystemWatcher* m_watcher;
     QMap<QString, QString> m_tempToRemote;
+
+    QList<TransferJob> m_jobs;
+    QMutex m_jobsMutex;
 };
 
 #endif // SFTP_CLIENT_H

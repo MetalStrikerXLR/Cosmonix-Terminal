@@ -3,6 +3,7 @@ set(PLUGIN_SOURCES
     ssh-client/SSHSession.h ssh-client/SSHSession.cpp
     ssh-client/SftpClient.h ssh-client/SftpClient.cpp
     ssh-client/SftpFileModel.h ssh-client/SftpFileModel.cpp
+    ssh-client/SftpTransferModel.h ssh-client/SftpTransferModel.cpp
 )
 
 qt_add_library(cosmonix-plugins STATIC)
