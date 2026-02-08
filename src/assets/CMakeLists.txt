@@ -26,7 +26,12 @@ qt_add_qml_module(assets
         icons/actions/search.svg
         icons/actions/arrow-up.svg
         icons/actions/arrow-down.svg
-        
+        icons/actions/back.svg
+        icons/actions/delete.svg
+        icons/actions/edit.svg
+        icons/actions/new.svg
+        icons/actions/refresh.svg
+
         icons/protocol/ssh.svg
         icons/protocol/serial.svg
         icons/protocol/sftp.svg
