@@ -13,6 +13,7 @@ set(QML_MODULES
     components/layout/SidePanel.qml
     components/layout/ProtocolRail.qml
     components/layout/ProtocolView.qml
+    components/layout/SettingsPopup.qml
 )
 
 set(SINGLETON_QML_MODULES

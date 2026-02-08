@@ -40,8 +40,8 @@ Rectangle {
                     return "BOOKMARKS";
                 case NavigationManager.panelSFTP:
                     return "SFTP";
-                case NavigationManager.panelSettings:
-                    return "SETTINGS";
+                case NavigationManager.panelSFTP:
+                    return "SFTP";
                 default:
                     return "";
                 }
@@ -119,11 +119,6 @@ Rectangle {
             // Index 2: SFTP
             CenterPlaceholder {
                 text: "SFTP Browser"
-            }
-
-            // Index 3: Settings
-            CenterPlaceholder {
-                text: "Application Settings"
             }
         }
     }

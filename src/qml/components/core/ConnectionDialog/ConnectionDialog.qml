@@ -9,19 +9,21 @@ import Cosmonix.Modules.Core
 
 Popup {
     id: root
-    x: (parent.width - width) / 2
-    y: (parent.height - height) / 2
     width: 400
     height: content.implicitHeight + 40
+    x: (parent.width - width) / 2
+    y: (parent.height - height) / 2
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+    anchors.centerIn: Overlay.overlay
 
     background: Rectangle {
         color: Theme.colorSurface.light
         border.color: Theme.colorSurface.border
         border.width: 1
-        radius: 8
+        radius: 12
 
         // Shadow effect
         Rectangle {
@@ -34,7 +36,18 @@ Popup {
         }
     }
 
-    ColumnLayout {
+    Overlay.modal: Rectangle {
+        color: Theme.colorBackground.dark
+        opacity: 0.8
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.animNormal
+            }
+        }
+    }
+
+    contentItem: ColumnLayout {
         id: content
         anchors.fill: parent
         anchors.margins: 20

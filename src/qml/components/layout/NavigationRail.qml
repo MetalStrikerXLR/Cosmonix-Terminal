@@ -70,9 +70,13 @@ Rectangle {
         NavigationItem {
             icon: "settings"
             label: "Settings"
-            active: NavigationManager.activePanelIndex === NavigationManager.panelSettings && NavigationManager.sidePanelVisible
-            onClicked: NavigationManager.showPanel(NavigationManager.panelSettings)
+            active: false // Settings is modal, not a panel state
+            onClicked: settingsPopup.open()
         }
+    }
+
+    SettingsPopup {
+        id: settingsPopup
     }
 
     // Sub-component for navigation items
