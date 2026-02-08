@@ -68,22 +68,28 @@ Rectangle {
         Rectangle {
             anchors.fill: parent
             radius: 16
-            color: mouseArea.hovered ? Theme.colorSurface.border : "transparent"
+            color: mouseArea.containsMouse ? Theme.colorSurface.light : "transparent"
             border.color: Theme.colorSurface.border
             border.width: 1
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: 150
+                }
+            }
 
             RowLayout {
                 id: layout
                 anchors.centerIn: parent
                 spacing: 8
-                
+
                 CIcon {
                     source: "qrc:/Cosmonix/Assets/icons/protocol/" + btn.icon + ".svg"
                     width: 16
                     height: 16
                     color: Theme.colorPrimary.light
                 }
-                
+
                 Text {
                     text: btn.label
                     font.pixelSize: 12
@@ -96,6 +102,7 @@ Rectangle {
             id: mouseArea
             anchors.fill: parent
             hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
             onClicked: btn.clicked()
         }
     }

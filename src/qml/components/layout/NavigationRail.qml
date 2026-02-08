@@ -116,6 +116,7 @@ Rectangle {
             id: mouseArea
             anchors.fill: parent
             hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
             onClicked: item.clicked()
 
             ToolTip.visible: containsMouse
