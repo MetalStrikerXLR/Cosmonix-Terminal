@@ -2,6 +2,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QIcon>
 
 #include <init.h>
 
@@ -17,6 +18,8 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
+
+    app.setWindowIcon(QIcon(":/Cosmonix/Assets/icons/logo.ico"));
 
     // Initialize backend modules
     std::unique_ptr<init> m_init(new init(&app, &engine, &engine));

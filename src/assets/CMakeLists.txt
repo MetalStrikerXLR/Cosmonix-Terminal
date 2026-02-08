@@ -18,6 +18,9 @@ qt_add_qml_module(assets
         icons/navigation/folder-network.svg
         icons/navigation/settings.svg
         
+        icons/logo.ico
+        images/logo.png
+        
         icons/actions/add.svg
         icons/actions/close.svg
         icons/actions/search.svg

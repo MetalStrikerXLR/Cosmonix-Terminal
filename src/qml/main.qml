@@ -11,7 +11,7 @@ import Cosmonix.Modules.Core
 ApplicationWindow {
     id: rootWindow
     title: qsTr("Cosmonix (" + rootWindow.width + "x" + rootWindow.height + ")")
-    color: "#000000"
+    color: Theme.colorSurface.dark
     width: 1400
     height: 900
     visible: true

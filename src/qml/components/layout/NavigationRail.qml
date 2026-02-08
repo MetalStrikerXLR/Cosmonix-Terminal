@@ -12,7 +12,7 @@ Rectangle {
     width: 64
     Layout.fillHeight: true
     color: Theme.colorBackground.dark
-    border.color: Theme.colorSurface.border
+    border.color: Theme.colorBackground.dark
     border.width: 1
 
     ColumnLayout {
@@ -20,6 +20,26 @@ Rectangle {
         anchors.topMargin: 20
         anchors.bottomMargin: 20
         spacing: 20
+
+        // Application Logo
+        Image {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 60
+            Layout.preferredHeight: 60
+            Layout.topMargin: -10
+            source: "qrc:/Cosmonix/Assets/images/logo.png"
+            mipmap: true
+            fillMode: Image.PreserveAspectFit
+        }
+
+        // Seperator
+        Rectangle {
+            Layout.preferredHeight: 2
+            Layout.preferredWidth: 40
+            Layout.topMargin: -10
+            Layout.alignment: Qt.AlignCenter
+            color: Theme.colorSurface.border
+        }
 
         // Navigation Items
         NavigationItem {
@@ -83,8 +103,8 @@ Rectangle {
                 source: "qrc:/Cosmonix/Assets/icons/navigation/" + item.icon + ".svg"
                 width: 24
                 height: 24
-                color: item.active ? Theme.colorPrimary.contrast : (mouseArea.containsMouse ? Theme.colorSurface.contrast : Theme.colorSurface.contrast)
-                opacity: item.active || mouseArea.containsMouse ? 1.0 : 0.6
+                color: item.active ? Theme.colorPrimary.contrast : (mouseArea.containsMouse ? Theme.colorSurface.contrast : Theme.colorBackground.contrast)
+                opacity: item.active || mouseArea.containsMouse ? 1.0 : 0.8
             }
         }
 
