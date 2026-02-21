@@ -321,16 +321,16 @@ bool SSHSession::connectToServer(const QString& host, int port) {
 
 ### 5.1 Some Git rules
 
-WE will be using the [Feature-branch-workflow](https://www.atlassian.com/git/tutorials/comparing-workflows#feature-branch-workflow), which means that we will have a `main` branch, a `development` branch and various `feature/bugfix` branches.
+WE will be using the [Feature-branch-workflow](https://www.atlassian.com/git/tutorials/comparing-workflows#feature-branch-workflow), which means that we will have a `main` branch, a `dev` branch and various `feature/bugfix` branches.
 
 - `main` branch:
   >Will contain the stable relase of our code
 
-- `development` branch:
+- `dev` branch:
   >A copy of the main branch which will contain the latest (experimental/non-tested) features. Once stable or has certain milestones, it will be merged back into the main branch as a new release.
 
 - `feature/bugfix` branch:
-  >A copy of the development branch, where the developer will be working on a new feature. Once complete it will be merged back into the development branch
+  >A copy of the dev branch, where the developer will be working on a new feature. Once complete it will be merged back into the development branch
   >
   >Naming scheme: `<branch type>-<trello card number>-<developer name initials>`
   >
@@ -346,30 +346,30 @@ These are a set of rules to keep in mind when working with git:
 
   > Because this way all work is done in isolation on a dedicated branch rather than the main branch. It allows you to submit multiple pull requests without confusion. You can iterate without polluting the master branch with potentially unstable, unfinished code. [read more...](https://www.atlassian.com/git/tutorials/comparing-workflows#feature-branch-workflow)
 
-- Branch out from `develop`
+- Branch out from `dev`
 
   _Why:_
 
   > This way, you can make sure that code in master will almost always build without problems, and can be mostly used directly for releases (this might be overkill for some projects).
 
-- Never push into `develop` or `master` branch. Make a Pull Request.
+- Never push into `dev` or `master` branch. Make a Pull Request.
 
   _Why:_
 
   > It notifies team members that they have completed a feature. It also enables easy peer-review of the code and dedicates forum for discussing the proposed feature.
 
-- Update your local `develop` branch and do an interactive rebase before pushing your feature and making a Pull Request.
+- Update your local `dev` branch and do an interactive rebase before pushing your feature and making a Pull Request.
 
   _Why:_
 
-  > Rebasing will merge in the requested branch (`master` or `develop`) and apply the commits that you have made locally to the top of the history without creating a merge commit (assuming there were no conflicts). Resulting in a nice and clean history. [read more ...](https://www.atlassian.com/git/tutorials/merging-vs-rebasing)
+  > Rebasing will merge in the requested branch (`main` or `dev`) and apply the commits that you have made locally to the top of the history without creating a merge commit (assuming there were no conflicts). Resulting in a nice and clean history. [read more ...](https://www.atlassian.com/git/tutorials/merging-vs-rebasing)
 
 - Resolve potential conflicts while rebasing and before making a Pull Request.
 - Delete local and remote feature branches after merging.
 
   _Why:_
 
-  > It will clutter up your list of branches with dead branches. It ensures you only ever merge the branch back into (`master` or `develop`) once. Feature branches should only exist while the work is still in progress.
+  > It will clutter up your list of branches with dead branches. It ensures you only ever merge the branch back into (`main` or `dev`) once. Feature branches should only exist while the work is still in progress.
 
 - Before making a Pull Request, make sure your feature branch builds successfully and passes all tests (including code style checks).
 
@@ -383,7 +383,7 @@ These are a set of rules to keep in mind when working with git:
 
   > It already has a list of system files that should not be sent with your code into a remote repository. In addition, it excludes setting folders and files for most used editors, as well as most common dependency folders.
 
-- Protect your `develop` and `master` branch.
+- Protect your `dev` and `main` branch.
 
   _Why:_
 
@@ -393,7 +393,7 @@ These are a set of rules to keep in mind when working with git:
 
 ### 5.2 Git workflow
 
-Because of most of the reasons above, we use [Feature-branch-workflow](https://www.atlassian.com/git/tutorials/comparing-workflows#feature-branch-workflow) with [Interactive Rebasing](https://www.atlassian.com/git/tutorials/merging-vs-rebasing#the-golden-rule-of-rebasing) and some elements of [Gitflow](https://www.atlassian.com/git/tutorials/comparing-workflows#gitflow-workflow) (naming and having a develop branch). The main steps are as follows:
+Because of most of the reasons above, we use [Feature-branch-workflow](https://www.atlassian.com/git/tutorials/comparing-workflows#feature-branch-workflow) with [Interactive Rebasing](https://www.atlassian.com/git/tutorials/merging-vs-rebasing#the-golden-rule-of-rebasing) and some elements of [Gitflow](https://www.atlassian.com/git/tutorials/comparing-workflows#gitflow-workflow) (naming and having a dev branch). The main steps are as follows:
 
 - For a new project, initialize a git repository in the project directory. **For subsequent features/changes this step should be ignored**.
 
@@ -427,20 +427,20 @@ Because of most of the reasons above, we use [Feature-branch-workflow](https://w
 
 - Sync with remote to get changes you’ve missed.
   ```sh
-  git checkout develop
+  git checkout dev
   git pull
   ```
   _Why:_
   > This will give you a chance to deal with conflicts on your machine while rebasing (later) rather than creating a Pull Request that contains conflicts.
-- Update your feature branch with latest changes from develop by interactive rebase.
+- Update your feature branch with latest changes from dev by interactive rebase.
   ```sh
   git checkout <branchname>
-  git rebase -i develop
+  git rebase -i dev
   ```
 
   _Tip:_
 
-  > You could use `git rebase -i --autosquash develop` instead, which will squash all your commits to a single commit. Nobody wants many commits for a single feature in develop branch. [read more...](https://robots.thoughtbot.com/autosquashing-git-commits).
+  > You could use `git rebase -i --autosquash dev` instead, which will squash all your commits to a single commit. Nobody wants many commits for a single feature in dev branch. [read more...](https://robots.thoughtbot.com/autosquashing-git-commits).
   
 - If you don’t have conflicts, skip this step. If you have conflicts, [resolve them](https://help.github.com/articles/resolving-a-merge-conflict-using-the-command-line/) and continue rebase.
   ```sh
