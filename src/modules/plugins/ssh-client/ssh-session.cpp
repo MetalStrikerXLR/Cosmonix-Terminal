@@ -174,13 +174,15 @@ void SSHSession::runReadLoop()
     while (!m_stopFlag.load()) {
         int nbytes = 0;
 
-        QMutexLocker locker(&m_sshMutex);
+        {
+            QMutexLocker locker(&m_sshMutex);
 
-        if (!m_channel || ssh_channel_is_eof(m_channel)) {
-            break;
+            if (!m_channel || ssh_channel_is_eof(m_channel)) {
+                break;
+            }
+
+            nbytes = ssh_channel_read_nonblocking(m_channel, buffer, sizeof(buffer), 0);
         }
-
-        nbytes = ssh_channel_read_nonblocking(m_channel, buffer, sizeof(buffer), 0);
 
         if (nbytes > 0) {
             QByteArray data(buffer, nbytes);

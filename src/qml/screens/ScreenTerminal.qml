@@ -126,8 +126,8 @@ Item {
             spacing: 10
 
             anchors {
-                anchors.fill: parent
-                anchors.margins: 5
+                fill: parent
+                margins: 5
             }
 
             CoreInput {
