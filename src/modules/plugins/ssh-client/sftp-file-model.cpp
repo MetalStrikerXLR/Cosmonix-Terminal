@@ -1,4 +1,4 @@
-#include "SftpFileModel.h"
+#include "sftp-file-model.h"
 #include <QDebug>
 
 SftpFileModel::SftpFileModel(QObject* parent)
@@ -8,13 +8,18 @@ SftpFileModel::SftpFileModel(QObject* parent)
 {
 }
 
-SftpFileModel::~SftpFileModel()
+SftpFileModel::~SftpFileModel() = default;
+
+SftpClient *SftpFileModel::client() const
 {
+    return m_client;
 }
 
 void SftpFileModel::setClient(SftpClient* client)
 {
-    if (m_client == client) return;
+    if (m_client == client) {
+        return;
+    }
 
     if (m_client) {
         disconnect(m_client, nullptr, this, nullptr);
@@ -36,11 +41,22 @@ void SftpFileModel::setClient(SftpClient* client)
         if (m_client->ready()) {
             navigateTo(".");
         }
-    } else {
+    }
+    else {
         clear();
     }
 
     emit clientChanged();
+}
+
+QString SftpFileModel::currentPath() const
+{
+    return m_currentPath;
+}
+
+bool SftpFileModel::loading() const
+{
+    return m_loading;
 }
 
 void SftpFileModel::clear()
@@ -49,6 +65,7 @@ void SftpFileModel::clear()
     m_entries.clear();
     m_currentPath.clear();
     endResetModel();
+
     emit currentPathChanged();
 }
 
@@ -62,7 +79,9 @@ void SftpFileModel::setLoading(bool loading)
 
 void SftpFileModel::navigateTo(const QString& path)
 {
-    if (!m_client) return;
+    if (!m_client) {
+        return;
+    }
     
     setLoading(true);
     m_client->listDirectory(path);
@@ -70,18 +89,24 @@ void SftpFileModel::navigateTo(const QString& path)
 
 void SftpFileModel::navigateUp()
 {
-    if (m_currentPath.isEmpty() || m_currentPath == "/") return;
+    if (m_currentPath.isEmpty() || m_currentPath == "/") {
+        return;
+    }
     
     // Get parent path
     QString parentPath = m_currentPath;
     if (parentPath.endsWith('/')) {
         parentPath.chop(1);
     }
+
     int lastSlash = parentPath.lastIndexOf('/');
     if (lastSlash >= 0) {
         parentPath = parentPath.left(lastSlash);
-        if (parentPath.isEmpty()) parentPath = "/";
-    } else {
+        if (parentPath.isEmpty()) {
+            parentPath = "/";
+        }
+    }
+    else {
         parentPath = "/";
     }
     
@@ -97,24 +122,28 @@ void SftpFileModel::refresh()
 
 int SftpFileModel::rowCount(const QModelIndex& parent) const
 {
-    if (parent.isValid()) return 0;
+    if (parent.isValid()) {
+        return 0;
+    }
+
     return m_entries.count();
 }
 
 QVariant SftpFileModel::data(const QModelIndex& index, int role) const
 {
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_entries.count())
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_entries.count()) {
         return QVariant();
+    }
 
     const SftpEntry& entry = m_entries.at(index.row());
 
     switch (role) {
-        case NameRole: return entry.name;
-        case PathRole: return entry.path;
-        case IsDirRole: return entry.isDir;
-        case SizeRole: return entry.size;
-        case ModifiedRole: return entry.lastModified;
-        case Qt::DisplayRole: return entry.name;
+    case NameRole: return entry.name;
+    case PathRole: return entry.path;
+    case IsDirRole: return entry.isDir;
+    case SizeRole: return entry.size;
+    case ModifiedRole: return entry.lastModified;
+    case Qt::DisplayRole: return entry.name;
     }
 
     return QVariant();
@@ -160,13 +189,18 @@ void SftpFileModel::handleDirectoryListed(const QString& path, const QVariantLis
     for (const QVariant& v : files) {
         QVariantMap info = v.toMap();
         QString name = info["name"].toString();
-        if (name == "." || name == "..") continue;
+        if (name == "." || name == "..") {
+            continue;
+        }
 
         SftpEntry entry;
         entry.name = name;
         
         QString fullPath = m_currentPath;
-        if (!fullPath.endsWith("/")) fullPath += "/";
+        if (!fullPath.endsWith("/")) {
+            fullPath += "/";
+        }
+
         fullPath += name;
         entry.path = fullPath;
         
@@ -176,7 +210,8 @@ void SftpFileModel::handleDirectoryListed(const QString& path, const QVariantLis
         
         if (entry.isDir) {
             dirs.append(entry);
-        } else {
+        }
+        else {
             filesOnly.append(entry);
         }
     }
@@ -185,6 +220,7 @@ void SftpFileModel::handleDirectoryListed(const QString& path, const QVariantLis
     std::sort(dirs.begin(), dirs.end(), [](const SftpEntry& a, const SftpEntry& b) {
         return a.name.compare(b.name, Qt::CaseInsensitive) < 0;
     });
+
     std::sort(filesOnly.begin(), filesOnly.end(), [](const SftpEntry& a, const SftpEntry& b) {
         return a.name.compare(b.name, Qt::CaseInsensitive) < 0;
     });

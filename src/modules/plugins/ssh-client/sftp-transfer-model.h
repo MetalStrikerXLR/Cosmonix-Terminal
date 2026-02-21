@@ -3,12 +3,14 @@
 
 #include <QQmlEngine>
 #include <QAbstractListModel>
-#include "SftpClient.h"
+
+#include <ssh-client/sftp-client.h>
 
 class SftpTransferModel : public QAbstractListModel
 {
     Q_OBJECT
     QML_ELEMENT
+
     Q_PROPERTY(SftpClient* client READ client WRITE setClient NOTIFY clientChanged)
 
 public:
@@ -22,19 +24,20 @@ public:
         StatusRole,
         IsUploadRole,
         ErrorRole
-    };
+    }; Q_ENUM(TransferRoles)
 
     explicit SftpTransferModel(QObject* parent = nullptr);
+    ~SftpTransferModel();
 
-    SftpClient* client() const { return m_client; }
+    Q_INVOKABLE void clearFinished();
+    Q_INVOKABLE void removeJob(const QString& id);
+
+    SftpClient* client() const;
     void setClient(SftpClient* client);
 
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
-
-    Q_INVOKABLE void clearFinished();
-    Q_INVOKABLE void removeJob(const QString& id);
 
 signals:
     void clientChanged();

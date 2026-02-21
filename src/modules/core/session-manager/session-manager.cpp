@@ -1,6 +1,6 @@
 #define SESSION_MANAGER_CPP
-#include "SessionManager.h"
-#include <plugin-manager/PluginManager.h>
+#include "session-manager.h"
+#include <plugin-manager/plugin-manager.h>
 
 #include <QDebug>
 
@@ -30,7 +30,7 @@ void SessionManager::createSession(const QString &protocolId, const QVariantMap 
         return;
     }
 
-    ISession *session = plugin->createSession(config);
+    SessionInterface *session = plugin->createSession(config);
     if (!session) {
         qWarning() << "Failed to create session for protocol:" << protocolId;
         return;
@@ -38,7 +38,7 @@ void SessionManager::createSession(const QString &protocolId, const QVariantMap 
 
     m_sessionList.append(session);
 
-    connect(session, &ISession::errorOccurred, this, &SessionManager::notifyError);
+    connect(session, &SessionInterface::errorOccurred, this, &SessionManager::notifyError);
     session->connectSession();
 
     // IMPORTANT: Emit sessionsChanged FIRST so QML updates the list,
@@ -53,7 +53,7 @@ void SessionManager::closeSession(const QString &sessionId)
 {
     for (int i = 0; i < m_sessionList.size(); ++i) {
         if (m_sessionList[i]->sessionId() == sessionId) {
-            ISession* session = m_sessionList.takeAt(i);
+            SessionInterface* session = m_sessionList.takeAt(i);
             if (m_activeSession == session) {
                 setActiveSession(nullptr);
             }
@@ -66,7 +66,7 @@ void SessionManager::closeSession(const QString &sessionId)
 
 void SessionManager::setSessionActiveById(const QString &sessionId)
 {
-    for (ISession* session : m_sessionList) {
+    for (SessionInterface* session : m_sessionList) {
         if (session->sessionId() == sessionId) {
             setActiveSession(session);
             return;
@@ -83,12 +83,12 @@ QVariantList SessionManager::sessions() const
     return list;
 }
 
-ISession* SessionManager::activeSession() const
+SessionInterface* SessionManager::activeSession() const
 {
     return m_activeSession.data();
 }
 
-void SessionManager::setActiveSession(ISession* session)
+void SessionManager::setActiveSession(SessionInterface* session)
 {
     if (m_activeSession != session) {
         m_activeSession = session;
@@ -98,7 +98,7 @@ void SessionManager::setActiveSession(ISession* session)
 
 bool SessionManager::hasActiveSSHSession() const
 {
-    for (ISession* session : m_sessionList) {
+    for (SessionInterface* session : m_sessionList) {
         // Check if session has sftpClient property (indicates SSH session)
         if (session && session->property("sftpClient").isValid()) {
             return true;

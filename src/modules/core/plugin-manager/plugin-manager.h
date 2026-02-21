@@ -4,11 +4,14 @@
 #include <QObject>
 #include <QList>
 #include <QMap>
-#include <protocol-interface/IProtocolPlugin.h>
+
+#include <protocol-interface/plugin-interface.h>
 
 class PluginManager : public QObject
 {
     Q_OBJECT
+    // QML_ELEMENT
+    // QML_SINGLETON
 
 public:
     explicit PluginManager(QObject *parent = nullptr);
@@ -17,16 +20,17 @@ public:
     static PluginManager* instance();
 
     /////////////////////////////////
-    /// === PLUGIN MANAGEMENT ===  ///
+    /// === PLUGIN MANAGEMENT ===  //
     /////////////////////////////////
 
     void loadPlugins();
-    void registerPlugin(IProtocolPlugin *plugin);
-    QList<IProtocolPlugin*> plugins() const;
-    IProtocolPlugin* findPlugin(const QString &protocolId) const;
+    void registerPlugin(PluginInterface *plugin);
+
+    QList<PluginInterface*> plugins() const;
+    PluginInterface* findPlugin(const QString &protocolId) const;
 
 private:
-    QMap<QString, IProtocolPlugin*> m_plugins;
+    QMap<QString, PluginInterface*> m_plugins;
 };
 
 #endif // PLUGIN_MANAGER_H

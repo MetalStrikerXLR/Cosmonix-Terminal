@@ -3,7 +3,8 @@
 
 #include <QObject>
 #include <QByteArray>
-#include <terminal-engine/TerminalBuffer.h>
+
+#include <terminal-engine/terminal-buffer.h>
 
 class AnsiParser : public QObject
 {
@@ -11,10 +12,7 @@ class AnsiParser : public QObject
 
 public:
     explicit AnsiParser(TerminalBuffer *buffer, QObject *parent = nullptr);
-
-    ///////////////////////////////////
-    /// === DATA PROCESSING ===  ///
-    ///////////////////////////////////
+    ~AnsiParser();
 
     void processData(const QByteArray &data);
 
@@ -22,7 +20,9 @@ private:
     void handleEscapeSequence(const QByteArray &seq);
     void handleCSI(const QByteArray &params);
 
+private:
     TerminalBuffer *m_buffer;
+
     bool m_inEscape;
     bool m_inCSI;
     bool m_inOSC;

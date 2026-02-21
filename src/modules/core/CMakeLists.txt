@@ -1,11 +1,11 @@
 set(CORE_SOURCES
-    session-manager/SessionManager.h session-manager/SessionManager.cpp
-    plugin-manager/PluginManager.h plugin-manager/PluginManager.cpp
-    protocol-interface/ISession.h
-    protocol-interface/IProtocolPlugin.h
-    terminal-engine/TerminalBuffer.h terminal-engine/TerminalBuffer.cpp
-    terminal-engine/AnsiParser.h terminal-engine/AnsiParser.cpp
-    terminal-engine/TerminalRenderer.h terminal-engine/TerminalRenderer.cpp
+    session-manager/session-manager.h session-manager/session-manager.cpp
+    plugin-manager/plugin-manager.h plugin-manager/plugin-manager.cpp
+    protocol-interface/session-interface.h
+    protocol-interface/plugin-interface.h
+    terminal-engine/terminal-buffer.h terminal-engine/terminal-buffer.cpp
+    terminal-engine/ansi-parser.h terminal-engine/ansi-parser.cpp
+    terminal-engine/terminal-renderer.h terminal-engine/terminal-renderer.cpp
 )
 
 qt_add_qml_module(cosmonix-core

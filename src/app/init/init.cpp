@@ -2,8 +2,7 @@
 #include <QScreen>
 #include <QPermissions>
 
-#include <plugin-manager/PluginManager.h>
-#include <ssh-client/SSHPlugin.h>
+#include <ssh-client/ssh-plugin.h>
 
 init::init(QGuiApplication *app, QQmlApplicationEngine *engine, QObject *parent)
     : QObject(parent)
@@ -13,15 +12,19 @@ init::init(QGuiApplication *app, QQmlApplicationEngine *engine, QObject *parent)
     m_appPath = QCoreApplication::applicationDirPath();
     m_engine->rootContext()->setContextProperty("appPath", m_appPath);
 
-    // Initialize core components
-    PluginManager::instance()->loadPlugins();
-    
-    // Statically register plugins for MVP
-    PluginManager::instance()->registerPlugin(new SSHPlugin(this));
+    initPluginmanager();
 }
 
 init::~init()
 {
+}
 
+void init::initPluginmanager()
+{
+    // Initialize core components
+    PluginManager::instance()->loadPlugins();
+
+    // Statically register plugins for MVP
+    PluginManager::instance()->registerPlugin(new SSHPlugin(this));
 }
 

@@ -1,11 +1,12 @@
-#include "SSHSession.h"
+#include "ssh-session.h"
+
 #include <QUuid>
 #include <QDebug>
 #include <QThread>
 #include <QThread>
 
 SSHSession::SSHSession(const QVariantMap &config, QObject *parent)
-    : ISession(parent)
+    : SessionInterface(parent)
     , m_config(config)
     , m_state(State::Disconnected)
     , m_ssh(nullptr)
@@ -25,14 +26,36 @@ SSHSession::~SSHSession()
     disconnectSession();
 }
 
+QString SSHSession::sessionId() const
+{
+    return m_uuid;
+}
+
+QString SSHSession::sessionName() const
+{
+    return m_name;
+}
+
+SessionInterface::State SSHSession::state() const
+{
+    return m_state;
+}
+
 TerminalBuffer* SSHSession::buffer() const
 {
     return m_buffer;
 }
 
+SftpClient *SSHSession::sftpClient() const
+{
+    return m_sftpClient;
+}
+
 void SSHSession::connectSession()
 {
-    if (m_state != State::Disconnected) return;
+    if (m_state != State::Disconnected) {
+        return;
+    }
 
     m_state = State::Connecting;
     emit stateChanged(m_state);
@@ -70,7 +93,9 @@ void SSHSession::disconnectSession()
 
 void SSHSession::writeData(const QByteArray &data)
 {
-    if (m_state != State::Connected || !m_channel) return;
+    if (m_state != State::Connected || !m_channel) {
+        return;
+    }
 
     QMutexLocker locker(&m_sshMutex);
     ssh_channel_write(m_channel, data.data(), data.size());
@@ -133,8 +158,8 @@ void SSHSession::runConnect()
     if (rc != SSH_OK) {
         emit errorOccurred("Failed to request PTY");
     }
+
     ssh_channel_request_shell(m_channel);
-    
     m_sftpClient->setSshSession(m_ssh);
 
     m_state = State::Connected;
@@ -148,22 +173,28 @@ void SSHSession::runReadLoop()
     char buffer[4096];
     while (!m_stopFlag.load()) {
         int nbytes = 0;
-        {
-            QMutexLocker locker(&m_sshMutex);
-            if (!m_channel || ssh_channel_is_eof(m_channel)) break;
-            nbytes = ssh_channel_read_nonblocking(m_channel, buffer, sizeof(buffer), 0);
+
+        QMutexLocker locker(&m_sshMutex);
+
+        if (!m_channel || ssh_channel_is_eof(m_channel)) {
+            break;
         }
+
+        nbytes = ssh_channel_read_nonblocking(m_channel, buffer, sizeof(buffer), 0);
 
         if (nbytes > 0) {
             QByteArray data(buffer, nbytes);
             m_parser->processData(data);
-        } else if (nbytes == 0) {
+        }
+        else if (nbytes == 0) {
             // No data, sleep a bit to avoid CPU pegging
             QThread::msleep(10);
-        } else if (nbytes == SSH_ERROR) {
+        }
+        else if (nbytes == SSH_ERROR) {
             if (!m_stopFlag.load()) {
                 emit errorOccurred("SSH read error");
             }
+
             break;
         }
     }
@@ -173,22 +204,22 @@ void SSHSession::handleHostKey()
 {
     int rc = ssh_session_is_known_server(m_ssh);
     switch (rc) {
-        case SSH_KNOWN_HOSTS_OK:
-            break;
-        case SSH_KNOWN_HOSTS_CHANGED:
-            emit errorOccurred("Host key has changed! Security risk.");
-            break;
-        case SSH_KNOWN_HOSTS_OTHER:
-            emit errorOccurred("Host key type mismatch.");
-            break;
-        case SSH_KNOWN_HOSTS_NOT_FOUND:
-        case SSH_KNOWN_HOSTS_UNKNOWN:
-            ssh_session_update_known_hosts(m_ssh);
-            // Log informative toast
-            emit errorOccurred("Trusting host on first use...");
-            break;
-        case SSH_KNOWN_HOSTS_ERROR:
-            emit errorOccurred("Error checking host key");
-            break;
+    case SSH_KNOWN_HOSTS_OK:
+        break;
+    case SSH_KNOWN_HOSTS_CHANGED:
+        emit errorOccurred("Host key has changed! Security risk.");
+        break;
+    case SSH_KNOWN_HOSTS_OTHER:
+        emit errorOccurred("Host key type mismatch.");
+        break;
+    case SSH_KNOWN_HOSTS_NOT_FOUND:
+    case SSH_KNOWN_HOSTS_UNKNOWN:
+        ssh_session_update_known_hosts(m_ssh);
+        // Log informative toast
+        emit errorOccurred("Trusting host on first use...");
+        break;
+    case SSH_KNOWN_HOSTS_ERROR:
+        emit errorOccurred("Error checking host key");
+        break;
     }
 }

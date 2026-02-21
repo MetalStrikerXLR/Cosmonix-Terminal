@@ -6,6 +6,8 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 
+#include <plugin-manager/plugin-manager.h>
+
 class init : public QObject
 {
     Q_OBJECT
@@ -13,6 +15,8 @@ class init : public QObject
 public:
     explicit init(QGuiApplication *, QQmlApplicationEngine *, QObject *parent = nullptr);
     ~init();
+
+    void initPluginmanager();
 
 private:
 

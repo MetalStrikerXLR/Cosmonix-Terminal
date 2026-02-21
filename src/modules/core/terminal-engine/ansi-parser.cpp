@@ -1,14 +1,14 @@
-#include "AnsiParser.h"
-#include <QDebug>
+#include "ansi-parser.h"
+
 #include <QColor>
 
 namespace {
-    const QColor ansiColors[] = {
-        QColor("#000000"), QColor("#cd0000"), QColor("#00cd00"), QColor("#cdcd00"),
-        QColor("#0000ee"), QColor("#cd00cd"), QColor("#00cdcd"), QColor("#e5e5e5"),
-        QColor("#7f7f7f"), QColor("#ff0000"), QColor("#00ff00"), QColor("#ffff00"),
-        QColor("#5c5cff"), QColor("#ff00ff"), QColor("#00ffff"), QColor("#ffffff")
-    };
+const QColor ansiColors[] = {
+    QColor(0x00, 0x00, 0x00), QColor(0xcd, 0x00, 0x00), QColor(0x00, 0xcd, 0x00), QColor(0xcd, 0xcd, 0x00),
+    QColor(0x00, 0x00, 0xee), QColor(0xcd, 0x00, 0xcd), QColor(0x00, 0xcd, 0xcd), QColor(0xe5, 0xe5, 0xe5),
+    QColor(0x7f, 0x7f, 0x7f), QColor(0xff, 0x00, 0x00), QColor(0x00, 0xff, 0x00), QColor(0xff, 0xff, 0x00),
+    QColor(0x5c, 0x5c, 0xff), QColor(0xff, 0x00, 0xff), QColor(0x00, 0xff, 0xff), QColor(0xff, 0xff, 0xff)
+};
 }
 
 AnsiParser::AnsiParser(TerminalBuffer *buffer, QObject *parent)
@@ -19,6 +19,8 @@ AnsiParser::AnsiParser(TerminalBuffer *buffer, QObject *parent)
     , m_inOSC(false)
 {
 }
+
+AnsiParser::~AnsiParser() = default;
 
 void AnsiParser::processData(const QByteArray &data)
 {
@@ -69,7 +71,8 @@ void AnsiParser::processData(const QByteArray &data)
                     m_inEscape = false;
                 }
             }
-        } else {
+        }
+        else {
             if (c == '\x1B') {
                 m_inEscape = true;
                 m_currentSequence.clear();
@@ -165,7 +168,7 @@ void AnsiParser::handleCSI(const QByteArray &params)
         QByteArray modesData = privateMode ? data.mid(1) : data;
         QList<QByteArray> modes = modesData.split(';');
 
-        for (const auto &m : modes) {
+        for (const auto &m : std::as_const(modes)) {
             int mode = m.toInt();
             if (privateMode) {
                 switch (mode) {
@@ -175,12 +178,14 @@ void AnsiParser::handleCSI(const QByteArray &params)
                 case 1006: m_buffer->setMouseSgrMode(set); break;
                 case 2004: m_buffer->setBracketedPasteMode(set); break;
                 }
-            } else {
+            }
+            else {
                 switch (mode) {
                 case 4: m_buffer->setInsertMode(set); break;
                 }
             }
         }
+
         break;
     }
     }

@@ -1,4 +1,5 @@
-#include "PluginManager.h"
+#include "plugin-manager.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QPluginLoader>
@@ -9,19 +10,13 @@ PluginManager::PluginManager(QObject *parent)
 {
 }
 
-PluginManager::~PluginManager()
-{
-}
+PluginManager::~PluginManager() = default;
 
-PluginManager* PluginManager::instance()
+PluginManager *PluginManager::instance()
 {
     static PluginManager *inst = new PluginManager(qApp);
     return inst;
 }
-
-/////////////////////////////////
-/// === PLUGIN MANAGEMENT ===  ///
-/////////////////////////////////
 
 void PluginManager::loadPlugins()
 {
@@ -39,7 +34,7 @@ void PluginManager::loadPlugins()
         QPluginLoader loader(pluginsDir.absoluteFilePath(fileName));
         QObject *plugin = loader.instance();
         if (plugin) {
-            auto *protocolPlugin = qobject_cast<IProtocolPlugin*>(plugin);
+            auto *protocolPlugin = qobject_cast<PluginInterface*>(plugin);
             if (protocolPlugin) {
                 m_plugins.insert(protocolPlugin->protocolId(), protocolPlugin);
             }
@@ -48,20 +43,20 @@ void PluginManager::loadPlugins()
     */
 }
 
-void PluginManager::registerPlugin(IProtocolPlugin *plugin)
+void PluginManager::registerPlugin(PluginInterface *plugin)
 {
     if (plugin && !m_plugins.contains(plugin->protocolId())) {
         m_plugins.insert(plugin->protocolId(), plugin);
-        qDebug() << "Registered plugin:" << plugin->protocolId();
+        qInfo() << "Registered plugin:" << plugin->protocolId();
     }
 }
 
-QList<IProtocolPlugin*> PluginManager::plugins() const
+QList<PluginInterface*> PluginManager::plugins() const
 {
     return m_plugins.values();
 }
 
-IProtocolPlugin* PluginManager::findPlugin(const QString &protocolId) const
+PluginInterface* PluginManager::findPlugin(const QString &protocolId) const
 {
     return m_plugins.value(protocolId, nullptr);
 }

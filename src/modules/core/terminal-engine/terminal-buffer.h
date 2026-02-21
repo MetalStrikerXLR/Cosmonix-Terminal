@@ -29,6 +29,7 @@ class TerminalBuffer : public QObject
 
 public:
     explicit TerminalBuffer(int cols = 80, int rows = 24, QObject *parent = nullptr);
+    ~TerminalBuffer();
 
     ////////////////////////////////
     /// === BUFFER OPERATIONS === ///
@@ -46,6 +47,8 @@ public:
     
     void setCursorPos(int x, int y);
     void moveCursor(int dx, int dy);
+    void saveCursor();
+    void restoreCursor();
 
     void beginBatchUpdate();
     void endBatchUpdate();
@@ -55,45 +58,42 @@ public:
     void setBold(bool bold);
     void resetAttributes();
 
-    void saveCursor();
-    void restoreCursor();
-
     int cols() const;
     int rows() const;
     int cursorX() const;
     int cursorY() const;
     int totalLines() const;
-    int scrollbackLimit() const { return m_scrollbackLimit; }
+    int scrollbackLimit() const;
 
-    bool mouseTracking() const { return m_mouseTracking; }
-    void setMouseTracking(bool enable) { m_mouseTracking = enable; }
+    bool mouseTracking() const;
+    void setMouseTracking(bool enable);
     
-    bool mouseButtonTracking() const { return m_mouseButtonTracking; }
-    void setMouseButtonTracking(bool enable) { m_mouseButtonTracking = enable; }
+    bool mouseButtonTracking() const;
+    void setMouseButtonTracking(bool enable);
     
-    bool mouseAnyTracking() const { return m_mouseAnyTracking; }
-    void setMouseAnyTracking(bool enable) { m_mouseAnyTracking = enable; }
+    bool mouseAnyTracking() const;
+    void setMouseAnyTracking(bool enable);
     
-    bool mouseSgrMode() const { return m_mouseSgrMode; }
-    void setMouseSgrMode(bool enable) { m_mouseSgrMode = enable; }
+    bool mouseSgrMode() const;
+    void setMouseSgrMode(bool enable);
     
-    bool bracketedPasteMode() const { return m_bracketedPaste; }
-    void setBracketedPasteMode(bool enable) { m_bracketedPaste = enable; }
+    bool bracketedPasteMode() const;
+    void setBracketedPasteMode(bool enable);
 
-    bool insertMode() const { return m_insertMode; }
-    void setInsertMode(bool enable) { m_insertMode = enable; }
+    bool insertMode() const;
+    void setInsertMode(bool enable);
+
+    const QVector<TerminalLine>& historyLines() const;
+    const QVector<TerminalLine>& visibleLines() const;
 
     // Use these for safe access in the renderer
-    QReadWriteLock* lock() const { return &m_lock; }
+    QReadWriteLock* lock() const;
     
     // Performance: Unsafe versions to be called when lock is already held
-    int colsUnsafe() const { return m_cols; }
-    int rowsUnsafe() const { return m_rows; }
-    int cursorXUnsafe() const { return m_cursorX; }
-    int cursorYUnsafe() const { return m_cursorY; }
-
-    const QVector<TerminalLine>& historyLines() const { return m_historyLines; }
-    const QVector<TerminalLine>& visibleLines() const { return m_visibleLines; }
+    int colsUnsafe() const;
+    int rowsUnsafe() const;
+    int cursorXUnsafe() const;
+    int cursorYUnsafe() const;
 
 signals:
     void bufferChanged();

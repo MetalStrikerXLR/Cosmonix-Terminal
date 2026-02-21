@@ -1,10 +1,12 @@
-#include "SSHPlugin.h"
-#include "SSHSession.h"
+#include "ssh-plugin.h"
+#include "ssh-session.h"
 
 SSHPlugin::SSHPlugin(QObject *parent)
-    : IProtocolPlugin(parent)
+    : PluginInterface(parent)
 {
 }
+
+SSHPlugin::~SSHPlugin() = default;
 
 QString SSHPlugin::protocolId() const
 {
@@ -21,7 +23,7 @@ QString SSHPlugin::iconSource() const
     return QStringLiteral("qrc:/assets/icons/ssh.svg");
 }
 
-ISession* SSHPlugin::createSession(const QVariantMap &config, QObject *parent)
+SessionInterface* SSHPlugin::createSession(const QVariantMap &config, QObject *parent)
 {
     return new SSHSession(config, parent);
 }

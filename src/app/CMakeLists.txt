@@ -36,13 +36,12 @@ include(FetchContent)
 # Fetch zlib first
 FetchContent_Declare(
     zlib
-    URL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz
     DOWNLOAD_EXTRACT_TIMESTAMP true
+    URL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz
 )
 set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
 FetchContent_MakeAvailable(zlib)
 
-# Set ZLIB variables for libssh to find - use the static library file directly
 set(ZLIB_INCLUDE_DIR "${zlib_SOURCE_DIR};${zlib_BINARY_DIR}" CACHE PATH "zlib include directory" FORCE)
 set(ZLIB_LIBRARY "${CMAKE_BINARY_DIR}/_deps/zlib-build/libz.a" CACHE FILEPATH "zlib library" FORCE)
 set(ZLIB_LIBRARIES "${CMAKE_BINARY_DIR}/_deps/zlib-build/libz.a" CACHE FILEPATH "zlib libraries" FORCE)
@@ -60,7 +59,6 @@ set(WITH_GSSAPI OFF CACHE BOOL "Build without GSSAPI support" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static libssh" FORCE)
 FetchContent_MakeAvailable(libssh)
 
-# Fix libssh's link libraries - replace the zlibstatic string with the actual target
 get_target_property(SSH_LINK_LIBS ssh INTERFACE_LINK_LIBRARIES)
 list(TRANSFORM SSH_LINK_LIBS REPLACE "^zlibstatic$" "zlibstatic")
 set_target_properties(ssh PROPERTIES INTERFACE_LINK_LIBRARIES "${SSH_LINK_LIBS}")

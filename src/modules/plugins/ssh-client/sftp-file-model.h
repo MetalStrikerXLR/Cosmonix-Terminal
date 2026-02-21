@@ -5,7 +5,8 @@
 #include <QAbstractListModel>
 #include <QDateTime>
 #include <QList>
-#include "SftpClient.h"
+
+#include <ssh-client/sftp-client.h>
 
 struct SftpEntry {
     QString name;
@@ -19,6 +20,7 @@ class SftpFileModel : public QAbstractListModel
 {
     Q_OBJECT
     QML_ELEMENT
+
     Q_PROPERTY(SftpClient* client READ client WRITE setClient NOTIFY clientChanged)
     Q_PROPERTY(QString currentPath READ currentPath NOTIFY currentPathChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
@@ -30,24 +32,24 @@ public:
         IsDirRole,
         SizeRole,
         ModifiedRole
-    };
+    }; Q_ENUM(SftpRoles)
 
     explicit SftpFileModel(QObject* parent = nullptr);
     ~SftpFileModel();
 
-    //////////////////////////
-    //--- Core Interface ---//
-    //////////////////////////
-
-    SftpClient* client() const { return m_client; }
-    void setClient(SftpClient* client);
-
-    QString currentPath() const { return m_currentPath; }
-    bool loading() const { return m_loading; }
+    ///////////////////////////
+    ///--- Core Interface ---//
+    ///////////////////////////
 
     Q_INVOKABLE void navigateTo(const QString& path);
     Q_INVOKABLE void navigateUp();
     Q_INVOKABLE void refresh();
+
+    SftpClient* client() const;
+    void setClient(SftpClient* client);
+
+    QString currentPath() const;
+    bool loading() const;
     
     // QAbstractListModel interface
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
@@ -67,7 +69,9 @@ private:
     void clear();
     void setLoading(bool loading);
 
+private:
     SftpClient* m_client;
+
     QString m_currentPath;
     QList<SftpEntry> m_entries;
     bool m_loading;

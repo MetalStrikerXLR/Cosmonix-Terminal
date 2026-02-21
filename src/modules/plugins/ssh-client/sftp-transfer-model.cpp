@@ -1,4 +1,4 @@
-#include "SftpTransferModel.h"
+#include "sftp-transfer-model.h"
 #include <QDebug>
 
 SftpTransferModel::SftpTransferModel(QObject* parent)
@@ -7,9 +7,13 @@ SftpTransferModel::SftpTransferModel(QObject* parent)
 {
 }
 
+SftpTransferModel::~SftpTransferModel() = default;
+
 void SftpTransferModel::setClient(SftpClient* client)
 {
-    if (m_client == client) return;
+    if (m_client == client) {
+        return;
+    }
 
     if (m_client) {
         disconnect(m_client, nullptr, this, nullptr);
@@ -32,13 +36,18 @@ void SftpTransferModel::setClient(SftpClient* client)
 
 int SftpTransferModel::rowCount(const QModelIndex& parent) const
 {
-    if (parent.isValid()) return 0;
+    if (parent.isValid()) {
+        return 0;
+    }
+
     return m_jobs.size();
 }
 
 QVariant SftpTransferModel::data(const QModelIndex& index, int role) const
 {
-    if (!index.isValid() || index.row() >= m_jobs.size()) return QVariant();
+    if (!index.isValid() || index.row() >= m_jobs.size()) {
+        return QVariant();
+    }
 
     const auto& job = m_jobs.at(index.row());
     switch (role) {
@@ -52,6 +61,7 @@ QVariant SftpTransferModel::data(const QModelIndex& index, int role) const
         case IsUploadRole: return job.isUpload;
         case ErrorRole: return job.error;
     }
+
     return QVariant();
 }
 
@@ -93,12 +103,17 @@ void SftpTransferModel::removeJob(const QString& id)
     }
 }
 
+SftpClient *SftpTransferModel::client() const
+{
+    return m_client;
+}
+
 void SftpTransferModel::handleJobAdded(const QString& id, const QString& fileName, bool isUpload)
 {
     // Need to get full job details from client or just trust it's already in activeJobs if we check?
     // Signal usually suggests it was just added.
     auto jobs = m_client->activeJobs();
-    for (const auto& job : jobs) {
+    for (const auto& job : std::as_const(jobs)) {
         if (job.id == id) {
             beginInsertRows(QModelIndex(), m_jobs.size(), m_jobs.size());
             m_jobs.append(job);

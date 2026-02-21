@@ -26,6 +26,8 @@ class SftpClient : public QObject
 {
     Q_OBJECT
 
+    Q_PROPERTY(bool ready READ ready NOTIFY readyChanged)
+
 public:
     explicit SftpClient(QMutex* sshMutex, QObject* parent = nullptr);
     ~SftpClient();
@@ -46,9 +48,7 @@ public:
     Q_INVOKABLE void createDirectory(const QString& path);
     Q_INVOKABLE void openInEditor(const QString& remotePath);
 
-    Q_PROPERTY(bool ready READ ready NOTIFY readyChanged)
-    bool ready() const { return m_ssh != nullptr; }
-
+    bool ready() const;
     QList<TransferJob> activeJobs();
 
 signals:
@@ -77,6 +77,7 @@ private:
     void updateJobProgress(const QString& id, qint64 progress, qint64 total);
     void finalizeJob(const QString& id, bool success, const QString& error = "");
 
+private:
     ssh_session m_ssh;
     sftp_session m_sftp;
     QMutex* m_sshMutex;

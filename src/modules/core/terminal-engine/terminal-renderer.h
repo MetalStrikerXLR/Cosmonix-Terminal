@@ -9,7 +9,7 @@
 #include <QRegularExpression>
 #include <QElapsedTimer>
 
-#include <terminal-engine/TerminalBuffer.h>
+#include <terminal-engine/terminal-buffer.h>
 
 class TerminalRenderer : public QQuickPaintedItem
 {
@@ -29,28 +29,32 @@ class TerminalRenderer : public QQuickPaintedItem
     Q_PROPERTY(int searchMatchesCount READ searchMatchesCount NOTIFY searchMatchesChanged FINAL)
     Q_PROPERTY(int currentMatchIndex READ currentMatchIndex NOTIFY currentMatchChanged FINAL)
 
+    struct CellPos {
+        int col = -1;
+        int row = -1;
+        bool isValid() const { return col >= 0 && row >= 0; }
+        bool operator == (const CellPos &other) const { return col == other.col && row == other.row; }
+        bool operator != (const CellPos &other) const { return !(*this == other); }
+        bool operator < (const CellPos &other) const { if (row != other.row) return row < other.row; return col < other.col;}
+    };
+
+    struct UrlRange {
+        int row = -1;
+        int startCol = -1;
+        int endCol = -1;
+        bool contains(int r, int c) const {
+            return r == row && c >= startCol && c < endCol;
+        }
+    };
+
+    struct SearchMatch {
+        CellPos start;
+        CellPos end;
+    };
+
 public:
     explicit TerminalRenderer(QQuickItem *parent = nullptr);
     ~TerminalRenderer();
-
-    TerminalBuffer* buffer() const { return m_buffer; }
-    void setBuffer(TerminalBuffer *buffer);
-
-    bool active() const { return m_active; }
-    void setActive(bool active);
-
-    int scrollback() const;
-    int scrollOffset() const { return m_scrollOffset; }
-    void setScrollOffset(int offset);
-
-    int rows() const { return m_buffer ? m_buffer->rowsUnsafe() : 0; }
-
-    QString hoveredUrl() const { return m_hoveredUrl; }
-    bool hasSelection() const;
-    bool searchVisible() const { return m_searchVisible; }
-    void setSearchVisible(bool visible);
-    int searchMatchesCount() const { return m_searchMatches.size(); }
-    int currentMatchIndex() const { return m_currentMatchIndex; }
 
     Q_INVOKABLE void copy();
     Q_INVOKABLE void paste();
@@ -59,6 +63,25 @@ public:
     Q_INVOKABLE void find(const QString &text, bool backward = false);
     Q_INVOKABLE void findNext();
     Q_INVOKABLE void findPrevious();
+
+    TerminalBuffer* buffer() const;
+    void setBuffer(TerminalBuffer *buffer);
+
+    bool active() const;
+    void setActive(bool active);
+
+    int scrollback() const;
+    int scrollOffset() const;
+    void setScrollOffset(int offset);
+
+    int rows() const;
+
+    QString hoveredUrl() const;
+    bool hasSelection() const;
+    bool searchVisible() const;
+    void setSearchVisible(bool visible);
+    int searchMatchesCount() const;
+    int currentMatchIndex() const;
 
 signals:
     void bufferChanged();
@@ -88,23 +111,12 @@ protected:
 
 private:
     void updateGridSize();
-    struct CellPos {
-        int col = -1;
-        int row = -1;
-        bool isValid() const { return col >= 0 && row >= 0; }
-        bool operator==(const CellPos &other) const { return col == other.col && row == other.row; }
-        bool operator!=(const CellPos &other) const { return !(*this == other); }
-        bool operator<(const CellPos &other) const {
-            if (row != other.row) return row < other.row;
-            return col < other.col;
-        }
-    };
-
     CellPos cellAt(const QPointF &pos) const;
     QString getSelectedText() const;
     void updateUrlAt(const QPointF &pos);
     void sendMouseEvent(QMouseEvent *event, int type); // 0: press, 1: release, 2: move
 
+private:
     TerminalBuffer *m_buffer = nullptr;
     bool m_active = false;
     int m_scrollOffset = 0;
@@ -123,14 +135,7 @@ private:
 
     // URL detection
     QString m_hoveredUrl;
-    struct UrlRange {
-        int row = -1;
-        int startCol = -1;
-        int endCol = -1;
-        bool contains(int r, int c) const {
-            return r == row && c >= startCol && c < endCol;
-        }
-    } m_hoveredUrlRange;
+    UrlRange m_hoveredUrlRange;
     QRegularExpression m_urlRegex;
 
     // Cursor blinking
@@ -139,10 +144,6 @@ private:
     bool m_cursorVisible = true;
 
     // Search state
-    struct SearchMatch {
-        CellPos start;
-        CellPos end;
-    };
     QVector<SearchMatch> m_searchMatches;
     int m_currentMatchIndex = -1;
     bool m_searchVisible = false;
