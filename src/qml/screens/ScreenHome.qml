@@ -20,20 +20,25 @@ Rectangle {
         ColumnLayout {
             id: contentColumn
             width: Math.min(parent.width - 80, 1000)
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 60
             spacing: 40
+
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                top: parent.top
+                topMargin: 60
+            }
 
             // Header Section
             ColumnLayout {
                 spacing: 12
+
                 Text {
                     text: "Welcome to Cosmonix"
                     font.pixelSize: 32
                     font.bold: true
                     color: Theme.colorBackground.contrast
                 }
+
                 Text {
                     text: "Automated session management and multi-protocol terminal emulation."
                     font.pixelSize: 16
@@ -44,6 +49,7 @@ Rectangle {
             // Quick Actions
             RowLayout {
                 spacing: 20
+
                 Layout.fillWidth: true
 
                 ActionCard {
@@ -51,6 +57,7 @@ Rectangle {
                     description: "Connect via SSH, Serial, or Telnet"
                     icon: "\uf120"
                     accentColor: Theme.colorPrimary.light
+
                     onClicked: connectionDialog.open()
                 }
 
@@ -59,6 +66,7 @@ Rectangle {
                     description: "Manage remote files securely"
                     icon: "\uf07b"
                     accentColor: "#00B8D9"
+
                     onClicked: NavigationManager.showPanel(NavigationManager.panelSFTP)
                 }
 
@@ -67,6 +75,7 @@ Rectangle {
                     description: "Configure themes and behavior"
                     icon: "\uf013"
                     accentColor: "#36B37E"
+
                     onClicked: NavigationManager.showPanel(NavigationManager.panelSettings)
                 }
             }
@@ -74,6 +83,7 @@ Rectangle {
             // Recent Sessions Section
             ColumnLayout {
                 spacing: 20
+
                 Layout.fillWidth: true
 
                 Text {
@@ -85,44 +95,59 @@ Rectangle {
                 }
 
                 Flow {
-                    Layout.fillWidth: true
                     spacing: 16
+
+                    Layout.fillWidth: true
+
                     Repeater {
                         model: 4 // Just placeholder for now
+
                         Rectangle {
                             width: 220
                             height: 80
                             color: Theme.colorSurface.light
                             radius: 12
-                            border.color: Theme.colorSurface.border
-                            border.width: 1
+
+                            border {
+                                color: Theme.colorSurface.border
+                                width: 1
+                            }
 
                             RowLayout {
-                                anchors.fill: parent
-                                anchors.margins: 15
                                 spacing: 12
+
+                                anchors {
+                                    fill: parent
+                                    margins: 15
+                                }
 
                                 Rectangle {
                                     width: 40
                                     height: 40
                                     radius: 20
                                     color: Theme.colorSurface.border
+
                                     Text {
-                                        anchors.centerIn: parent
                                         text: "\uf2db"
                                         font.family: "Font Awesome 6 Free"
                                         color: Theme.colorPrimary.light
+
+                                        anchors {
+                                            centerIn: parent
+                                        }
                                     }
                                 }
 
                                 ColumnLayout {
                                     spacing: 2
+
                                     Text {
                                         text: "Production Server"
                                         color: Theme.colorBackground.contrast
                                         font.bold: true
                                         font.pixelSize: 14
                                     }
+
                                     Text {
                                         text: "Last connected 2h ago"
                                         color: Theme.colorSurface.contrast
@@ -134,9 +159,10 @@ Rectangle {
                             MouseArea {
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: {}
+
                                 onEntered: parent.border.color = Theme.colorPrimary.light
                                 onExited: parent.border.color = Theme.colorSurface.border
+                                onClicked: {}
                             }
                         }
                     }
@@ -148,23 +174,31 @@ Rectangle {
     // Custom Component for Action Cards
     component ActionCard: Rectangle {
         id: card
+        radius: 16
+        color: Theme.colorSurface.light
+
         property string title: ""
         property string description: ""
         property string icon: ""
         property color accentColor: Theme.colorPrimary.light
+
         signal clicked
+
+        border {
+            color: mouseArea.containsMouse ? card.accentColor : Theme.colorSurface.border
+            width: 1
+        }
 
         Layout.fillWidth: true
         Layout.preferredHeight: 160
-        radius: 16
-        color: Theme.colorSurface.light
-        border.color: mouseArea.containsMouse ? card.accentColor : Theme.colorSurface.border
-        border.width: 1
 
         ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 25
             spacing: 15
+
+            anchors {
+                fill: parent
+                margins: 25
+            }
 
             Text {
                 text: card.icon
@@ -175,17 +209,20 @@ Rectangle {
 
             ColumnLayout {
                 spacing: 4
+
                 Text {
                     text: card.title
                     color: Theme.colorBackground.contrast
                     font.bold: true
                     font.pixelSize: 18
                 }
+
                 Text {
                     text: card.description
                     color: Theme.colorSurface.contrast
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
+
                     Layout.fillWidth: true
                 }
             }
@@ -195,6 +232,7 @@ Rectangle {
             id: mouseArea
             anchors.fill: parent
             hoverEnabled: true
+
             onClicked: card.clicked()
         }
     }

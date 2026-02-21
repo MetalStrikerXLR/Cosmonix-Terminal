@@ -13,11 +13,14 @@ Item {
 
     TerminalRenderer {
         id: terminal
-        anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.topMargin: 10
         buffer: root.session ? root.session.buffer : null
         active: StackLayout.isCurrentItem
+
+        anchors {
+            fill: parent
+            leftMargin: 10
+            topMargin: 10
+        }
 
         StackLayout.onIsCurrentItemChanged: {
             if (StackLayout.isCurrentItem) {
@@ -66,26 +69,34 @@ Item {
             text: "Copy"
             icon.source: "qrc:/Cosmonix/Assets/icons/actions/copy.svg"
             icon.color: Theme.colorSurface.contrast
-            onTriggered: terminal.copy()
             enabled: terminal.hasSelection
+
+            onTriggered: terminal.copy()
         }
+
         MenuItem {
             text: "Paste"
             icon.source: "qrc:/Cosmonix/Assets/icons/actions/paste.svg"
             icon.color: Theme.colorSurface.contrast
+
             onTriggered: terminal.paste()
         }
+
         MenuSeparator {}
+
         MenuItem {
             text: "Select All"
             icon.source: "qrc:/Cosmonix/Assets/icons/actions/select-all.svg"
             icon.color: Theme.colorSurface.contrast
+
             onTriggered: terminal.selectAll()
         }
+
         MenuItem {
             text: "Clear Terminal"
             icon.source: "qrc:/Cosmonix/Assets/icons/actions/clear.svg"
             icon.color: Theme.colorSurface.contrast
+
             onTriggered: terminal.clearTerminal()
         }
     }
@@ -93,28 +104,39 @@ Item {
     // Search Overlay
     Rectangle {
         id: searchOverlay
-        visible: terminal.searchVisible
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: 10
         width: 350
         height: 50
         color: Theme.colorSurface.light
         radius: 8
-        border.color: Theme.colorSurface.border
-        border.width: 1
         z: 100
+        visible: terminal.searchVisible
+
+        border {
+            color: Theme.colorSurface.border
+            width: 1
+        }
+
+        anchors {
+            top: parent.top
+            right: parent.right
+            margins: 10
+        }
 
         RowLayout {
-            anchors.fill: parent
-            anchors.margins: 5
             spacing: 10
 
-            CInput {
+            anchors {
+                anchors.fill: parent
+                anchors.margins: 5
+            }
+
+            CoreInput {
                 id: searchField
                 placeholder: "Search..."
+
                 Layout.fillWidth: true
                 Layout.preferredHeight: 35
+
                 onAccepted: terminal.findNext()
             }
 
@@ -128,14 +150,18 @@ Item {
                 // text: "\uf062" // arrow-up
                 // font.family: "Font Awesome 6 Free"
                 contentItem: Item {
-                    CIcon {
-                        anchors.centerIn: parent
-                        source: "qrc:/Cosmonix/Assets/icons/actions/arrow-up.svg"
+                    CoreIcon {
                         width: 16
                         height: 16
+                        source: "qrc:/Cosmonix/Assets/icons/actions/arrow-up.svg"
                         color: Theme.colorSurface.contrast
+
+                        anchors {
+                            centerIn: parent
+                        }
                     }
                 }
+
                 onClicked: terminal.findPrevious()
             }
 
@@ -143,14 +169,18 @@ Item {
                 // text: "\uf063" // arrow-down
                 // font.family: "Font Awesome 6 Free"
                 contentItem: Item {
-                    CIcon {
-                        anchors.centerIn: parent
-                        source: "qrc:/Cosmonix/Assets/icons/actions/arrow-down.svg"
+                    CoreIcon {
                         width: 16
                         height: 16
+                        source: "qrc:/Cosmonix/Assets/icons/actions/arrow-down.svg"
                         color: Theme.colorSurface.contrast
+
+                        anchors {
+                            centerIn: parent
+                        }
                     }
                 }
+
                 onClicked: terminal.findNext()
             }
 
@@ -158,14 +188,18 @@ Item {
                 // text: "\uf00d" // times
                 // font.family: "Font Awesome 6 Free"
                 contentItem: Item {
-                    CIcon {
-                        anchors.centerIn: parent
-                        source: "qrc:/Cosmonix/Assets/icons/actions/close.svg"
+                    CoreIcon {
                         width: 16
                         height: 16
+                        source: "qrc:/Cosmonix/Assets/icons/actions/close.svg"
                         color: Theme.colorSurface.contrast
+
+                        anchors {
+                            centerIn: parent
+                        }
                     }
                 }
+
                 onClicked: terminal.searchVisible = false
             }
         }

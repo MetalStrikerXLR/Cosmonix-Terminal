@@ -19,13 +19,6 @@ class SessionInterface : public QObject
     Q_PROPERTY(TerminalBuffer* buffer READ buffer CONSTANT)
 
 public:
-    explicit SessionInterface(QObject *parent = nullptr) : QObject(parent) {}
-    virtual ~SessionInterface() = default;
-
-    //////////////////////////////
-    /// === SESSION STATES === ///
-    //////////////////////////////
-
     enum State {
         Disconnected,
         Connecting,
@@ -33,6 +26,9 @@ public:
         Error
     };
     Q_ENUM(State)
+
+    explicit SessionInterface(QObject *parent = nullptr) : QObject(parent) {}
+    virtual ~SessionInterface() = default;
 
     ///////////////////////////////
     /// === CORE INTERFACE ===  ///

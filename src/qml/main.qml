@@ -30,6 +30,62 @@ ApplicationWindow {
         Toaster.initialize(rootWindow);
     }
 
+    ///////////////////////
+    //--- View Layout ---//
+    ///////////////////////
+
+    NavigationBar {
+        id: navBar
+
+        anchors {
+            top: parent.top
+            bottom: parent.bottom
+            left: parent.left
+        }
+    }
+
+    SidePanel {
+        id: sidePanel
+
+        anchors {
+            top: parent.top
+            bottom: parent.bottom
+            left: navBar.right
+        }
+    }
+
+    QuickConnectBar {
+        id: quickConBar
+
+        anchors {
+            top: parent.top
+            left: sidePanel.right
+            right: parent.right
+        }
+    }
+
+    SessionView {
+        id: sessionView
+
+        anchors {
+            top: quickConBar.bottom
+            bottom: parent.bottom
+            left: sidePanel.right
+            right: parent.right
+        }
+    }
+
+    /////////////////////////
+    //--- Global Popups ---//
+    /////////////////////////
+
+    PopupConnections { id: connectionDialog }
+    PopupSettings { id: settingsPopup }
+
+    ///////////////////////
+    //--- Connections ---//
+    ///////////////////////
+
     Connections {
         target: SessionManager
 
@@ -39,39 +95,6 @@ ApplicationWindow {
 
         function onNotifyInfo(message) {
             Toaster.show(message);
-        }
-    }
-
-    ///////////////////////////
-    //--- Global Dialogs ---//
-    ///////////////////////////
-    ConnectionDialog {
-        id: connectionDialog
-    }
-
-    RowLayout {
-        anchors.fill: parent
-        spacing: 0
-
-        NavigationRail {
-            id: navRail
-        }
-
-        SidePanel {
-            id: sidePanel
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 0
-
-            ProtocolRail {}
-
-            ProtocolView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-            }
         }
     }
 

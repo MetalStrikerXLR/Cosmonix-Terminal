@@ -3,18 +3,20 @@ set(QML_MODULES
     main.qml
     screens/ScreenHome.qml
     screens/ScreenTerminal.qml
+    popups/PopupConnections.qml
+    popups/PopupSettings.qml
     components/core/Toaster/Toast.qml
-    components/core/CInput.qml
-    components/core/CButton.qml
-    components/core/CIcon.qml
-    components/core/CScrollBar.qml
-    components/core/ConnectionDialog/ConnectionDialog.qml
-    components/layout/NavigationRail.qml
-    components/layout/SidePanel.qml
-    components/layout/ProtocolRail.qml
-    components/layout/ProtocolView.qml
-    components/layout/SettingsPopup.qml
-    components/layout/SftpTreeView.qml
+    components/core/CoreButton.qml
+    components/core/CoreIcon.qml
+    components/core/CoreInput.qml
+    components/core/CoreScrollBar.qml
+    components/core/ToolbarButton.qml
+    components/application/Layout/NavigationBar/NavigationItem.qml
+    components/application/Layout/NavigationBar/NavigationBar.qml
+    components/application/Layout/QuickConnectbar/QuickConnectBar.qml
+    components/application/Layout/SessionView/SessionView.qml
+    components/application/Layout/SidePanel/SidePanel.qml
+    components/application/Layout/SidePanel/Views/SftpTreeView.qml
 )
 
 set(SINGLETON_QML_MODULES
