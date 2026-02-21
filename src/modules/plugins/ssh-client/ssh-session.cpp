@@ -5,6 +5,11 @@
 #include <QThread>
 #include <QThread>
 
+/**
+ * @brief Constructs a managed SSH Session instance.
+ * @param config Map containing connection credentials (`host`, `port`, `user`, `password`).
+ * @param parent Optional parent QObject.
+ */
 SSHSession::SSHSession(const QVariantMap &config, QObject *parent)
     : SessionInterface(parent)
     , m_config(config)
@@ -21,36 +26,65 @@ SSHSession::SSHSession(const QVariantMap &config, QObject *parent)
     m_sftpClient = new SftpClient(&m_sshMutex, this);
 }
 
+/**
+ * @brief Destroys the SSH session, ensuring immediate disconnection.
+ */
 SSHSession::~SSHSession()
 {
     disconnectSession();
 }
 
+/**
+ * @brief Retrieves the internal UUID assigned during instantiation.
+ * @return String representing the UUID.
+ */
 QString SSHSession::sessionId() const
 {
     return m_uuid;
 }
 
+/**
+ * @brief Retrieves the user-assigned or default tab-display name.
+ * @return Session display name.
+ */
 QString SSHSession::sessionName() const
 {
     return m_name;
 }
 
+/**
+ * @brief Retrieves the current connection lifecycle state.
+ * @return State ENUM (Connecting, Connected, Disconnected, Error).
+ */
 SessionInterface::State SSHSession::state() const
 {
     return m_state;
 }
 
+/**
+ * @brief Retrieves the physical memory buffer backing this session.
+ * @return Pointer to the TerminalBuffer instance.
+ */
 TerminalBuffer* SSHSession::buffer() const
 {
     return m_buffer;
 }
 
+/**
+ * @brief Retrieves the active SFTP client bound to this session's transport layer.
+ * @return Pointer to the SftpClient instance.
+ */
 SftpClient *SSHSession::sftpClient() const
 {
     return m_sftpClient;
 }
 
+/**
+ * @brief Initiates an asynchronous connection attempt to the SSH host.
+ * 
+ * Safely guards against redundant connections, mutates internal state,
+ * and passes execution to a background QtConcurrent thread.
+ */
 void SSHSession::connectSession()
 {
     if (m_state != State::Disconnected) {
@@ -64,6 +98,12 @@ void SSHSession::connectSession()
     m_connectFuture = QtConcurrent::run(&SSHSession::runConnect, this);
 }
 
+/**
+ * @brief Safely terminates all session components and breaks connection.
+ * 
+ * Sets thread stop flags, forcibly unbinds the SFTP client, closes channels, 
+ * disconnects network sockets, and destroys the libssh structures.
+ */
 void SSHSession::disconnectSession()
 {
     m_stopFlag = true;
@@ -91,6 +131,10 @@ void SSHSession::disconnectSession()
     emit stateChanged(m_state);
 }
 
+/**
+ * @brief Injects standard input data into the active SSH shell channel.
+ * @param data Array of bytes (usually user keystrokes) to send.
+ */
 void SSHSession::writeData(const QByteArray &data)
 {
     if (m_state != State::Connected || !m_channel) {
@@ -101,6 +145,13 @@ void SSHSession::writeData(const QByteArray &data)
     ssh_channel_write(m_channel, data.data(), data.size());
 }
 
+/**
+ * @brief Internal threaded runner executing the sequential libssh connection flow.
+ * 
+ * Phases: Create object -> Configure Socket -> Network Connect -> 
+ * Host Key Validation -> Password Auth -> Channel Opening -> 
+ * PTY Request -> Shell Request -> Bind SFTP Client -> Launch Read Loop.
+ */
 void SSHSession::runConnect()
 {
     m_ssh = ssh_new();
@@ -168,6 +219,13 @@ void SSHSession::runConnect()
     m_readFuture = QtConcurrent::run(&SSHSession::runReadLoop, this);
 }
 
+/**
+ * @brief Internal threaded loop polling for incoming data from the shell channel.
+ * 
+ * Constantly asks libssh for non-blocking read chunks. On success, data is
+ * funneled immediately to the AnsiParser. Yields thread on no-data to prevent
+ * aggressive CPU utilization.
+ */
 void SSHSession::runReadLoop()
 {
     char buffer[4096];
@@ -202,6 +260,12 @@ void SSHSession::runReadLoop()
     }
 }
 
+/**
+ * @brief Internal helper addressing server fingerprint checks.
+ * 
+ * Emits errors on mismatches or malicious changes. Automatically saves
+ * new unknown signatures as trusted on first use.
+ */
 void SSHSession::handleHostKey()
 {
     int rc = ssh_session_is_known_server(m_ssh);

@@ -3,6 +3,12 @@
 #include <QWriteLocker>
 #include <QDebug>
 
+/**
+ * @brief Constructs the core terminal memory buffer.
+ * @param cols Internal grid column width.
+ * @param rows Internal grid row height.
+ * @param parent Optional parent QObject.
+ */
 TerminalBuffer::TerminalBuffer(int cols, int rows, QObject *parent)
     : QObject(parent)
     , m_cols(cols)
@@ -13,8 +19,19 @@ TerminalBuffer::TerminalBuffer(int cols, int rows, QObject *parent)
     clear();
 }
 
+/**
+ * @brief Destroys the TerminalBuffer.
+ */
 TerminalBuffer::~TerminalBuffer() = default;
 
+/**
+ * @brief Inserts a valid UCS-4 character into the buffer at the cursor position.
+ * 
+ * Handles text wrapping rules and automatically tracks line wrapping metadata.
+ * Optionally pushes characters right if in insert mode.
+ * 
+ * @param c The UCS-4 decoded character to insert.
+ */
 void TerminalBuffer::insertChar(char32_t c)
 {
     // Filter out non-printable characters that reach this point
@@ -67,6 +84,12 @@ void TerminalBuffer::insertChar(char32_t c)
     }
 }
 
+/**
+ * @brief Forces a new line, returning the cursor X to 0 and dropping down Y.
+ * 
+ * Automatically shifts the oldest visible line into history if the cursor hits
+ * the bottom terminal boundary, deleting history overflowing scrollback limits.
+ */
 void TerminalBuffer::newLine()
 {
     QWriteLocker locker(&m_lock);
@@ -97,6 +120,9 @@ void TerminalBuffer::newLine()
     }
 }
 
+/**
+ * @brief Navigates the cursor backwards by one step horizontally.
+ */
 void TerminalBuffer::backspace()
 {
     QWriteLocker locker(&m_lock);
@@ -110,6 +136,9 @@ void TerminalBuffer::backspace()
     }
 }
 
+/**
+ * @brief Resets the visible and history grid entirely and resets formatting.
+ */
 void TerminalBuffer::clear()
 {
     QWriteLocker locker(&m_lock);
@@ -131,6 +160,10 @@ void TerminalBuffer::clear()
     }
 }
 
+/**
+ * @brief Erases text on the current active line based on a modifier instruction.
+ * @param mode 0=cursor to end, 1=start to cursor, 2=entire line.
+ */
 void TerminalBuffer::eraseLine(int mode)
 {
     QWriteLocker locker(&m_lock);
@@ -163,6 +196,10 @@ void TerminalBuffer::eraseLine(int mode)
     }
 }
 
+/**
+ * @brief Erases whole display blocks based on modifier instruction.
+ * @param mode 2=entire screen reset.
+ */
 void TerminalBuffer::eraseDisplay(int mode)
 {
     QWriteLocker locker(&m_lock);
@@ -238,6 +275,15 @@ void TerminalBuffer::insertChars(int n)
     }
 }
 
+/**
+ * @brief Performs a terminal resize, wrapping and unwrapping history accurately.
+ * 
+ * Condenses or expands lines by tracking whether lines were naturally broken 
+ * by standard returns or automatically wrapped by hitting edge thresholds.
+ * 
+ * @param cols The new target column width.
+ * @param rows The new target row height.
+ */
 void TerminalBuffer::resize(int cols, int rows)
 {
     QWriteLocker locker(&m_lock);

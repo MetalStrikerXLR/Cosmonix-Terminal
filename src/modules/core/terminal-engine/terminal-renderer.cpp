@@ -14,6 +14,10 @@
 #include <QUrl>
 #include <algorithm>
 
+/**
+ * @brief Constructs the QtQuick UI presentation layer for the terminal.
+ * @param parent Optional visual QQuickItem parent.
+ */
 TerminalRenderer::TerminalRenderer(QQuickItem *parent)
     : QQuickPaintedItem(parent)
     , m_active(false)
@@ -52,6 +56,9 @@ TerminalRenderer::TerminalRenderer(QQuickItem *parent)
     updateGridSize();
 }
 
+/**
+ * @brief Destroys the TerminalRenderer.
+ */
 TerminalRenderer::~TerminalRenderer() = default;
 
 TerminalBuffer *TerminalRenderer::buffer() const
@@ -59,6 +66,14 @@ TerminalBuffer *TerminalRenderer::buffer() const
     return m_buffer;
 }
 
+/**
+ * @brief Sets the memory/logic buffer that this renderer should paint from.
+ * 
+ * Configures the event piping from the abstract buffer representation to
+ * trigger automatic UI repaints and metrics recalculations (font scaling).
+ * 
+ * @param buffer Pointer to the target TerminalBuffer.
+ */
 void TerminalRenderer::setBuffer(TerminalBuffer *buffer)
 {
     if (m_buffer != buffer) {
@@ -128,6 +143,15 @@ int TerminalRenderer::currentMatchIndex() const
     return m_currentMatchIndex;
 }
 
+/**
+ * @brief Executes a text search query over the entire visible and history buffer.
+ * 
+ * Highlights matching phrases and updates the internal index matching pointers.
+ * Automatically scrolls to the first discovered match.
+ * 
+ * @param text The string queried by the user.
+ * @param backward If true, defaults current match index to the last entry.
+ */
 void TerminalRenderer::find(const QString &text, bool backward)
 {
     if (!m_buffer) {
@@ -329,6 +353,9 @@ bool TerminalRenderer::searchVisible() const
     return m_searchVisible;
 }
 
+/**
+ * @brief Copies arbitrarily selected range out of buffer into the system clipboard.
+ */
 void TerminalRenderer::copy()
 {
     QString text = getSelectedText();
@@ -341,6 +368,12 @@ void TerminalRenderer::copy()
     }
 }
 
+/**
+ * @brief Invokes a paste from standard clipboard into the underlying session data pipe.
+ * 
+ * If Bracketed Paste Mode is active on the buffer, the ANSI boundary signals
+ * are prepended and appended to explicitly differentiate pastes from physical typing.
+ */
 void TerminalRenderer::paste()
 {
     QString text = QGuiApplication::clipboard()->text(QClipboard::Clipboard);
@@ -369,6 +402,9 @@ void TerminalRenderer::selectAll()
     update();
 }
 
+/**
+ * @brief Clears everything currently visible and explicitly resets the logic buffer.
+ */
 void TerminalRenderer::clearTerminal()
 {
     if (m_buffer) {
@@ -577,6 +613,14 @@ void TerminalRenderer::keyPressEvent(QKeyEvent *event)
     event->accept();
 }
 
+/**
+ * @brief Master render loop triggered by Qt UI polling mechanics.
+ * 
+ * Iterates line by line down from `scrollOffset` calculating precise font 
+ * metrics offsets and applying background, foreground, ANSI effects and cursor.
+ * 
+ * @param painter QPainter context established by QQuickPaintedItem.
+ */
 void TerminalRenderer::paint(QPainter *painter)
 {
     if (!m_buffer) {

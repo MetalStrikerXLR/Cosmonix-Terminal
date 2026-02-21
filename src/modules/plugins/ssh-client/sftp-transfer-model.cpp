@@ -1,6 +1,10 @@
 #include "sftp-transfer-model.h"
 #include <QDebug>
 
+/**
+ * @brief Constructs a reactive list model for SFTP transfer queues.
+ * @param parent Optional parent QObject.
+ */
 SftpTransferModel::SftpTransferModel(QObject* parent)
     : QAbstractListModel(parent)
     , m_client(nullptr)
@@ -9,6 +13,10 @@ SftpTransferModel::SftpTransferModel(QObject* parent)
 
 SftpTransferModel::~SftpTransferModel() = default;
 
+/**
+ * @brief Binds the job transfer model to the concrete SFTP client.
+ * @param client Pointer to the active SftpClient.
+ */
 void SftpTransferModel::setClient(SftpClient* client)
 {
     if (m_client == client) {
@@ -80,6 +88,9 @@ QHash<int, QByteArray> SftpTransferModel::roleNames() const
     return roles;
 }
 
+/**
+ * @brief Purges all naturally completed or aborted jobs from the visible tracker.
+ */
 void SftpTransferModel::clearFinished()
 {
     for (int i = m_jobs.size() - 1; i >= 0; --i) {
@@ -91,6 +102,10 @@ void SftpTransferModel::clearFinished()
     }
 }
 
+/**
+ * @brief Explicitly removes a job from the model entirely based on its UUID.
+ * @param id Internal UUID specifying the job row.
+ */
 void SftpTransferModel::removeJob(const QString& id)
 {
     for (int i = 0; i < m_jobs.size(); ++i) {

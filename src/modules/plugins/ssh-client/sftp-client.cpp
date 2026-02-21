@@ -9,6 +9,11 @@
 #include <QDir>
 #include <QUuid>
 
+/**
+ * @brief Constructs the SFTP client manager.
+ * @param sshMutex Pointer to the master SSH mutex defining thread locks.
+ * @param parent Optional parent QObject.
+ */
 SftpClient::SftpClient(QMutex* sshMutex, QObject* parent)
     : QObject(parent)
     , m_ssh(nullptr)
@@ -24,6 +29,9 @@ SftpClient::SftpClient(QMutex* sshMutex, QObject* parent)
     });
 }
 
+/**
+ * @brief Destroys the SFTP client, safely terminating the internal SFTP session.
+ */
 SftpClient::~SftpClient()
 {
     if (m_sftp) {
@@ -33,6 +41,10 @@ SftpClient::~SftpClient()
     }
 }
 
+/**
+ * @brief Sets the active libssh session instance to bind SFTP over.
+ * @param ssh The authenticated libssh session.
+ */
 void SftpClient::setSshSession(ssh_session ssh)
 {
     QMutexLocker locker(m_sshMutex);
@@ -48,6 +60,10 @@ void SftpClient::setSshSession(ssh_session ssh)
     emit readyChanged();
 }
 
+/**
+ * @brief Initializes the SFTP subsystem over the active SSH channel.
+ * @return True if initialization succeeds or was already active, false otherwise.
+ */
 bool SftpClient::initSftp()
 {
     if (m_sftp) {
@@ -73,12 +89,22 @@ bool SftpClient::initSftp()
     return true;
 }
 
+/**
+ * @brief Retrieves a locked snapshot of all active transfer jobs.
+ * @return List of TransferJob structs representing ongoing/queued uploads and downloads.
+ */
 QList<TransferJob> SftpClient::activeJobs()
 {
     QMutexLocker locker(&m_jobsMutex);
     return m_jobs;
 }
 
+/**
+ * @brief Updates the internal transfer progress metrics for a specific job.
+ * @param id The unique job UUID.
+ * @param progress Bytes transferred so far.
+ * @param total Total expected file size.
+ */
 void SftpClient::updateJobProgress(const QString& id, qint64 progress, qint64 total)
 {
     QMutexLocker locker(&m_jobsMutex);
@@ -95,6 +121,12 @@ void SftpClient::updateJobProgress(const QString& id, qint64 progress, qint64 to
     emit jobProgress(id, progress, total);
 }
 
+/**
+ * @brief Finalizes a job state when a transfer completes or aborts.
+ * @param id The unique job UUID.
+ * @param success True if transfer completed cleanly.
+ * @param error Error message string if success is false.
+ */
 void SftpClient::finalizeJob(const QString& id, bool success, const QString& error)
 {
     QMutexLocker locker(&m_jobsMutex);
@@ -110,6 +142,10 @@ void SftpClient::finalizeJob(const QString& id, bool success, const QString& err
     emit jobFinished(id, success, error);
 }
 
+/**
+ * @brief Asynchronously requests a remote directory listing.
+ * @param path The remote absolute or relative path to list.
+ */
 void SftpClient::listDirectory(const QString& path)
 {
     auto future = QtConcurrent::run([this, path]() {
@@ -136,6 +172,10 @@ QString SftpClient::getHomeDirectory()
     return "/";
 }
 
+/**
+ * @brief Internal threaded runner for listing directories over SFTP.
+ * @param path The target remote path.
+ */
 void SftpClient::runListDir(const QString& path)
 {
     if (!initSftp()) {
@@ -188,6 +228,11 @@ void SftpClient::runListDir(const QString& path)
     emit operationFinished("Listing directory: " + resolvedPath, true);
 }
 
+/**
+ * @brief Queues an asynchronous file download from the remote host.
+ * @param remotePath Absolute path to the remote origin file.
+ * @param localPath Absolute path to the local destination file.
+ */
 void SftpClient::downloadFile(const QString& remotePath, const QString& localPath)
 {
     QString jobId = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -210,6 +255,11 @@ void SftpClient::downloadFile(const QString& remotePath, const QString& localPat
     Q_UNUSED(future);
 }
 
+/**
+ * @brief Queues an asynchronous recursive directory download.
+ * @param remotePath Absolute path to the remote origin directory.
+ * @param localPath Absolute path to the local destination parent directory.
+ */
 void SftpClient::downloadDirectory(const QString& remotePath, const QString& localPath)
 {
     auto future = QtConcurrent::run([this, remotePath, localPath]() {
@@ -218,6 +268,12 @@ void SftpClient::downloadDirectory(const QString& remotePath, const QString& loc
     Q_UNUSED(future);
 }
 
+/**
+ * @brief Internal threaded runner for executing a file download.
+ * @param remotePath Remote origin file.
+ * @param localPath Local destination file.
+ * @param jobId The pre-allocated UUID for tracking tracking.
+ */
 void SftpClient::runDownload(const QString& remotePath, const QString& localPath, const QString& jobId)
 {
     if (!initSftp()) {
@@ -333,6 +389,12 @@ void SftpClient::runDownloadRecursive(const QString& remotePath, const QString& 
     m_sshMutex->unlock();
 }
 
+/**
+ * @brief Queues an asynchronous file upload to the remote host.
+ * @param localPath Absolute path to the local origin file.
+ * @param remotePath Absolute path to the remote destination file.
+ * @param skipExistCheck If true, bypasses prompt and overwrites immediately.
+ */
 void SftpClient::uploadFile(const QString& localPath, const QString& remotePath, bool skipExistCheck)
 {
     QString jobId = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -407,6 +469,13 @@ void SftpClient::confirmUpload(const QString& localPath, const QString& remotePa
     }
 }
 
+/**
+ * @brief Internal threaded runner for executing a file upload.
+ * @param localPath Local origin file.
+ * @param remotePath Remote destination file.
+ * @param overwrite True forces truncation.
+ * @param jobId The tracking ID for this transfer.
+ */
 void SftpClient::runUpload(const QString& localPath, const QString& remotePath, bool overwrite, const QString& jobId)
 {
     if (!initSftp()) {
@@ -463,6 +532,10 @@ void SftpClient::runUpload(const QString& localPath, const QString& remotePath, 
     emit operationFinished("Uploading: " + localPath, true);
 }
 
+/**
+ * @brief Issues an asynchronous order to delete a file on the remote host.
+ * @param remotePath Absolute path of the target to unlink.
+ */
 void SftpClient::deleteFile(const QString& remotePath)
 {
     auto future = QtConcurrent::run([this, remotePath]() {
@@ -483,6 +556,10 @@ void SftpClient::deleteFile(const QString& remotePath)
     Q_UNUSED(future);
 }
 
+/**
+ * @brief Issues an asynchronous order to create a directory on the remote host.
+ * @param path Absolute target path for the new directory.
+ */
 void SftpClient::createDirectory(const QString& path)
 {
     auto future = QtConcurrent::run([this, path]() {

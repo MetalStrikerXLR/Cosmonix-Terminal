@@ -9,6 +9,16 @@
 #define Q(x) #x
 #define QUOTE(x) Q(x)
 
+/**
+ * @brief Primary entry point for the Cosmonix Terminal application.
+ * 
+ * Initializes the Qt framework, sets application metadata variables
+ * from CMake, and loads the QML application engine.
+ * 
+ * @param argc Count of command-line arguments.
+ * @param argv Array of command-line argument strings.
+ * @return Standard application exit code.
+ */
 int main(int argc, char *argv[])
 {
     QCoreApplication::setOrganizationName(QUOTE(ORG_NAME));

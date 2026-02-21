@@ -1,6 +1,10 @@
 #include "sftp-file-model.h"
 #include <QDebug>
 
+/**
+ * @brief Constructs a QAbstractListModel interface for SFTP directory exploration.
+ * @param parent Optional parent QObject.
+ */
 SftpFileModel::SftpFileModel(QObject* parent)
     : QAbstractListModel(parent)
     , m_client(nullptr)
@@ -15,6 +19,10 @@ SftpClient *SftpFileModel::client() const
     return m_client;
 }
 
+/**
+ * @brief Binds the abstract list model to a concrete SFTP client instance.
+ * @param client Pointer to the active SftpClient handling remote I/O.
+ */
 void SftpFileModel::setClient(SftpClient* client)
 {
     if (m_client == client) {
@@ -77,6 +85,10 @@ void SftpFileModel::setLoading(bool loading)
     }
 }
 
+/**
+ * @brief Triggers a directory listing for a specific remote path.
+ * @param path The absolute or relative target directory.
+ */
 void SftpFileModel::navigateTo(const QString& path)
 {
     if (!m_client) {
@@ -87,6 +99,9 @@ void SftpFileModel::navigateTo(const QString& path)
     m_client->listDirectory(path);
 }
 
+/**
+ * @brief Shifts the current directory focus upwards to the parent node.
+ */
 void SftpFileModel::navigateUp()
 {
     if (m_currentPath.isEmpty() || m_currentPath == "/") {
@@ -113,6 +128,9 @@ void SftpFileModel::navigateUp()
     navigateTo(parentPath);
 }
 
+/**
+ * @brief Re-evaluates the currently locked explicit or implicit path constraints.
+ */
 void SftpFileModel::refresh()
 {
     if (!m_currentPath.isEmpty()) {
@@ -160,6 +178,11 @@ QHash<int, QByteArray> SftpFileModel::roleNames() const
     return roles;
 }
 
+/**
+ * @brief Private slot mapping the asynchronous SFTP layout struct into UI models.
+ * @param path Evaluated layout directory.
+ * @param files Ordered file metrics container.
+ */
 void SftpFileModel::handleDirectoryListed(const QString& path, const QVariantList& files)
 {
     setLoading(false);

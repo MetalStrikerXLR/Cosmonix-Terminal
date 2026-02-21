@@ -11,6 +11,11 @@ const QColor ansiColors[] = {
 };
 }
 
+/**
+ * @brief Constructs a new AnsiParser tied to a specific buffer.
+ * @param buffer The TerminalBuffer instance to output parsed sequences to.
+ * @param parent Optional parent QObject.
+ */
 AnsiParser::AnsiParser(TerminalBuffer *buffer, QObject *parent)
     : QObject(parent)
     , m_buffer(buffer)
@@ -20,8 +25,19 @@ AnsiParser::AnsiParser(TerminalBuffer *buffer, QObject *parent)
 {
 }
 
+/**
+ * @brief Destroys the AnsiParser.
+ */
 AnsiParser::~AnsiParser() = default;
 
+/**
+ * @brief Processes incoming raw byte data and parses ANSI escape sequences.
+ * 
+ * Iterates through the provided byte array, intercepting control sequences
+ * (CSI, OSC, etc) and applying standard character insertions directly to the buffer.
+ * 
+ * @param data The raw data chunk received from the shell stream.
+ */
 void AnsiParser::processData(const QByteArray &data)
 {
     m_buffer->beginBatchUpdate();
@@ -98,6 +114,10 @@ void AnsiParser::processData(const QByteArray &data)
     m_buffer->endBatchUpdate();
 }
 
+/**
+ * @brief Evaluates a standard escape sequence (non-CSI).
+ * @param seq The sequence characters following the initial ESC.
+ */
 void AnsiParser::handleEscapeSequence(const QByteArray &seq)
 {
     if (seq == "D") { // Index
@@ -112,6 +132,14 @@ void AnsiParser::handleEscapeSequence(const QByteArray &seq)
     }
 }
 
+/**
+ * @brief Evaluates Control Sequence Introducer (CSI) commands contextually.
+ * 
+ * Parses commands to manipulate cursor position, erase screen areas,
+ * change text formatting (SGR), and toggle private terminal modes.
+ * 
+ * @param params The fully parsed parameter block terminating with a command char.
+ */
 void AnsiParser::handleCSI(const QByteArray &params)
 {
     if (params.isEmpty()) return;

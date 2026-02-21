@@ -284,6 +284,7 @@ A minimum of **Qt 6.8** and **CMake 3.22** is required for all platforms. Qt mus
 We use **Doxygen** to automatically document the C++ codebase. All public and protected classes, methods, and properties must be documented appropriately to ensure maintainability and auto-generation of the documentation.
 
 ### Documentation Rules
+- **File Placement:** Doxygen documentation must **always** be placed in the source files (`.cpp`), **never** in the header files (`.h`). This prevents header clutter and keeps implementation details conceptually close to the documentation.
 - **Style:** Use the Javadoc-style multi-line comments `/** ... */` for code blocks, or `///` for single-line brief comments.
 - **Required Tags:**
   - `@brief`: A short, single-sentence summary of the function, class, or property.
@@ -292,25 +293,23 @@ We use **Doxygen** to automatically document the C++ codebase. All public and pr
 
 ### Example Doxygen Formatting
 ```cpp
-/**
- * @brief Manages the active SSH session for the terminal view.
- * 
- * This class handles the lifecycle of an SSH connection including
- * authentication, channel allocation, and background reading.
- */
-class SSHSession : public QObject {
-    Q_OBJECT
+// In ssh-session.cpp
 
-public:
-    /**
-     * @brief Connects to the remote server using the provided credentials.
-     * 
-     * @param host The hostname or IP address of the server.
-     * @param port The SSH port (usually 22).
-     * @return true if the connection was actively initiated, false otherwise.
-     */
-    bool connectToServer(const QString& host, int port);
-};
+/**
+ * @brief Connects to the remote server using the provided credentials.
+ * 
+ * This method initializes the libssh session, sets the required options
+ * (host, port), and attempts to establish the TCP connection.
+ * 
+ * @param host The hostname or IP address of the server.
+ * @param port The SSH port (usually 22).
+ * @return true if the connection was actively initiated, false otherwise.
+ */
+bool SSHSession::connectToServer(const QString& host, int port) {
+    if (!m_ssh) return false;
+    // Implementation...
+    return true;
+}
 ```
 
 <a name="git"></a>
