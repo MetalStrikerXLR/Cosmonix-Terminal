@@ -1,4 +1,4 @@
-# Cosmonix-Terminal
+# Cosmonix-Terminal (WIP)
 
 Cosmonix is a modern, cross-platform terminal and remote connectivity suite built with Qt 6.8 and C++20. It provides a unified, high-performance interface for secure remote access (SSH, SFTP) and serial communication, designed for developers and embedded engineers.
 
